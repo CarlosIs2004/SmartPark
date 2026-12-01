@@ -11,6 +11,7 @@ services:
       - "5434:5432"
     volumes:
       - biblioteca_pgdata:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d:ro 
 
 volumes:
   biblioteca_pgdata:
