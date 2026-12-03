@@ -14,7 +14,7 @@ export class PersonaService {
 
   async create(createPersonaDto: CreatePersonaDto): Promise<Persona> {
     const persona = this.personaRepository.create(createPersonaDto);
-    return this.personaRepository.save(persona);
+    return persona;
   }
 
   async findAll(): Promise<Persona[]> {
