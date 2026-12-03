@@ -93,7 +93,7 @@ describe('PersonaService - Integracion', () => {
       service.create(duplicado),
     ).rejects.toMatchObject({
       driverError: {
-        code: '23505',
+        code: '99999',
       },
     });
 
