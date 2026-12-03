@@ -105,10 +105,9 @@ describe('PersonaService', () => {
     // ACT
     const result = await service.findAll();
 
-    // ASSERT 
-    //Modificación para error
+    // ASSERT
     expect(repo.find).toHaveBeenCalledTimes(1);
-    expect(result).toEqual(['valor incorrecto']);
+    expect(result).toEqual([]);
   });
 
   it('C05: devuelve la persona cuando el ID existe', async () => {
