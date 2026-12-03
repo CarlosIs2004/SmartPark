@@ -1,0 +1,45 @@
+name: CI - Backend Persona
+
+on:
+  push:
+    branches: [desarrollo, pruebas, main]
+  pull_request:
+    branches: [pruebas, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar-backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taller_cicd/backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: 'taller_cicd/backend/package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Jest tests with PersonaService coverage
+        run: npm test -- --runInBand --coverage --collectCoverageFrom=src/persona/persona.service.ts
+
+      - name: Build NestJS backend
+        run: npm run build
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-persona
+          path: taller_cicd/backend/coverage/
+          if-no-files-found: warn
