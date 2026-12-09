@@ -1,10 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, QueryFailedError, Repository } from 'typeorm';
 import { CreateRolDto } from './dto/create-rol.dto';
 import { UpdateRolDto } from './dto/update-rol.dto';
 import { Rol } from './entities/rol.entity';
 import { UsuarioRol } from './entities/usuario-rol.entity';
+
+const PG_FOREIGN_KEY_VIOLATION = '23503';
 
 @Injectable()
 export class RolService {
@@ -16,6 +22,7 @@ export class RolService {
   ) {}
 
   async create(createRolDto: CreateRolDto): Promise<Rol> {
+    await this.validarNombreUnico(createRolDto.nombre);
     const rol = this.rolRepository.create(createRolDto);
     return this.rolRepository.save(rol);
   }
@@ -34,13 +41,17 @@ export class RolService {
 
   async update(id: string, updateRolDto: UpdateRolDto): Promise<Rol> {
     const rol = await this.findOne(id);
+    if (updateRolDto.nombre && updateRolDto.nombre !== rol.nombre) {
+      await this.validarNombreUnico(updateRolDto.nombre);
+    }
     const updated = this.rolRepository.merge(rol, updateRolDto);
     return this.rolRepository.save(updated);
   }
 
   async remove(id: string): Promise<void> {
     const rol = await this.findOne(id);
-    await this.rolRepository.remove(rol);
+    rol.estado = false;
+    await this.rolRepository.save(rol);
   }
 
   async asignar(idUsuario: string, idRol: string): Promise<UsuarioRol> {
@@ -58,7 +69,20 @@ export class RolService {
       id_usuario: idUsuario,
       id_rol: idRol,
     });
-    return this.usuarioRolRepository.save(usuarioRol);
+    try {
+      return await this.usuarioRolRepository.save(usuarioRol);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string })?.code ===
+          PG_FOREIGN_KEY_VIOLATION
+      ) {
+        throw new NotFoundException(
+          `Usuario con id ${idUsuario} no encontrado`,
+        );
+      }
+      throw error;
+    }
   }
 
   async rolesDeUsuario(idUsuario: string): Promise<Rol[]> {
@@ -74,5 +98,12 @@ export class RolService {
     return this.rolRepository.find({
       where: { id_rol: In(idsRoles), estado: true },
     });
+  }
+
+  private async validarNombreUnico(nombre: string): Promise<void> {
+    const existente = await this.rolRepository.findOneBy({ nombre });
+    if (existente) {
+      throw new ConflictException(`Ya existe un rol con nombre ${nombre}`);
+    }
   }
 }

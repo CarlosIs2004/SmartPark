@@ -1,7 +1,8 @@
 import { jest, describe, beforeEach, it, expect } from '@jest/globals';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { QueryFailedError } from 'typeorm';
 import { CreateRolDto } from './dto/create-rol.dto';
 import { Rol } from './entities/rol.entity';
 import { UsuarioRol } from './entities/usuario-rol.entity';
@@ -51,11 +52,13 @@ describe('RolService', () => {
       nombre: 'ADMINISTRADOR',
       descripcion: 'Acceso total',
     };
+    rolRepo.findOneBy.mockResolvedValue(null);
     rolRepo.create.mockReturnValue(rol);
     rolRepo.save.mockResolvedValue(rol);
 
     const result = await service.create(dto);
 
+    expect(rolRepo.findOneBy).toHaveBeenCalledWith({ nombre: dto.nombre });
     expect(rolRepo.create).toHaveBeenCalledWith(dto);
     expect(rolRepo.save).toHaveBeenCalledWith(rol);
     expect(result).toEqual(rol);
@@ -104,14 +107,79 @@ describe('RolService', () => {
     expect(result).toEqual(actualizado);
   });
 
-  it('R06: elimina un rol existente', async () => {
-    rolRepo.findOneBy.mockResolvedValue(rol);
-    rolRepo.remove.mockResolvedValue(rol);
+  it('R06: desactiva un rol existente en lugar de borrarlo', async () => {
+    rolRepo.findOneBy.mockResolvedValue({ ...rol });
+    rolRepo.save.mockResolvedValue({ ...rol, estado: false });
 
     const result = await service.remove(rol.id_rol);
 
-    expect(rolRepo.remove).toHaveBeenCalledWith(rol);
+    expect(rolRepo.save).toHaveBeenCalledWith({ ...rol, estado: false });
+    expect(rolRepo.remove).not.toHaveBeenCalled();
     expect(result).toBeUndefined();
+  });
+
+  it('R11: rechaza crear un rol con nombre duplicado', async () => {
+    rolRepo.findOneBy.mockResolvedValue(rol);
+
+    await expect(
+      service.create({ nombre: 'ADMINISTRADOR' }),
+    ).rejects.toThrow(ConflictException);
+    expect(rolRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('R12: rechaza actualizar a un nombre que usa otro rol', async () => {
+    const otro: Rol = {
+      ...rol,
+      id_rol: '44444444-4444-4444-4444-444444444444',
+      nombre: 'LECTOR',
+    };
+    rolRepo.findOneBy
+      .mockResolvedValueOnce(rol)
+      .mockResolvedValueOnce(otro);
+
+    await expect(
+      service.update(rol.id_rol, { nombre: 'LECTOR' }),
+    ).rejects.toThrow(ConflictException);
+    expect(rolRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('R13: permite actualizar manteniendo el mismo nombre', async () => {
+    rolRepo.findOneBy.mockResolvedValue(rol);
+    rolRepo.merge.mockReturnValue(rol);
+    rolRepo.save.mockResolvedValue(rol);
+
+    const result = await service.update(rol.id_rol, {
+      nombre: 'ADMINISTRADOR',
+    });
+
+    expect(rolRepo.findOneBy).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(rol);
+  });
+
+  it('R14: rechaza asignar un rol a un usuario inexistente', async () => {
+    const fkError = new QueryFailedError('INSERT', [], {
+      code: '23503',
+    } as unknown as Error);
+    rolRepo.findOneBy.mockResolvedValue(rol);
+    usuarioRolRepo.findOneBy.mockResolvedValue(null);
+    usuarioRolRepo.create.mockReturnValue({});
+    usuarioRolRepo.save.mockRejectedValue(fkError);
+
+    await expect(
+      service.asignar('55555555-5555-5555-5555-555555555555', rol.id_rol),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('R15: propaga otros errores de base de datos al asignar', async () => {
+    const dbError = new Error('conexion perdida');
+    rolRepo.findOneBy.mockResolvedValue(rol);
+    usuarioRolRepo.findOneBy.mockResolvedValue(null);
+    usuarioRolRepo.create.mockReturnValue({});
+    usuarioRolRepo.save.mockRejectedValue(dbError);
+
+    await expect(
+      service.asignar('55555555-5555-5555-5555-555555555555', rol.id_rol),
+    ).rejects.toBe(dbError);
   });
 
   it('R07: asigna un rol nuevo a un usuario', async () => {
