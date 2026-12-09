@@ -30,8 +30,14 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Pruebas unitarias y cobertura de PersonaService
-        run: npm run test:unit -- --coverage --collectCoverageFrom=src/persona/persona.service.ts
+      - name: Pruebas unitarias y cobertura de Persona y Rol
+        run: >-
+          npm run test:unit -- --coverage
+          --collectCoverageFrom=src/persona/persona.service.ts
+          --collectCoverageFrom=src/rol/rol.service.ts
+          --collectCoverageFrom=src/rol/rol.controller.ts
+          --collectCoverageFrom=src/rol/dto/*.ts
+          --collectCoverageFrom=!src/rol/dto/*.spec.ts
 
       - name: Compilar backend NestJS
         run: npm run build
@@ -80,5 +86,5 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Ejecutar pruebas de integracion
+      - name: Ejecutar pruebas de integracion (Persona y Rol)
         run: npm run test:integration
