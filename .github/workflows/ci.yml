@@ -1,0 +1,84 @@
+name: CI - Backend Persona
+
+on:
+  push:
+    branches: [desarrollo, pruebas, main]
+  pull_request:
+    branches: [pruebas, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar-backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taller_cicd/backend
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: 'taller_cicd/backend/package-lock.json'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Pruebas unitarias y cobertura de PersonaService
+        run: npm run test:unit -- --coverage --collectCoverageFrom=src/persona/persona.service.ts
+
+      - name: Compilar backend NestJS
+        run: npm run build
+
+      - name: Guardar reporte de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-persona
+          path: taller_cicd/backend/coverage/
+          if-no-files-found: warn
+
+  integracion-postgresql:
+    needs: validar-backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taller_cicd/backend
+    env:
+      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: biblioteca_test
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+          POSTGRES_DB: biblioteca_test_db
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U biblioteca_test -d biblioteca_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: 'taller_cicd/backend/package-lock.json'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas de integracion
+        run: npm run test:integration
