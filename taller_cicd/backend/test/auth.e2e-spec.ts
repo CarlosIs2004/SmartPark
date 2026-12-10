@@ -140,16 +140,19 @@ describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
       .set('Authorization', `Bearer ${h}.${p}.firmaInvalida`).expect(401);
   });
 
-  it('I11 perfil y listado no exponen password_hash', async () => {
+  it('I11 listado de usuarios no expone password_hash', async () => {
     const res = await request(app.getHttpServer()).get('/auth/admin/usuarios')
       .set('Authorization', `Bearer ${accessToken}`).expect(200);
     expect(JSON.stringify(res.body)).not.toMatch(/password_hash|codigo_hash/);
   });
 
   it('I12 token firmado con otra clave HTTP 401', async () => {
+    // Same claims as the valid token (real, verified user): only the signing key differs,
+    // so a 401 here can only come from signature verification.
     const { JwtService } = await import('@nestjs/jwt');
+    const { sub } = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString());
     const ajeno = await new JwtService({ secret: 'clave_ajena_solo_pruebas' })
-      .signAsync({ sub: randomUUID(), username });
+      .signAsync({ sub, username });
     await request(app.getHttpServer()).get('/auth/perfil')
       .set('Authorization', `Bearer ${ajeno}`).expect(401);
   });
