@@ -145,4 +145,18 @@ describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
       .set('Authorization', `Bearer ${accessToken}`).expect(200);
     expect(JSON.stringify(res.body)).not.toMatch(/password_hash|codigo_hash/);
   });
+
+  it('I12 token firmado con otra clave HTTP 401', async () => {
+    const { JwtService } = await import('@nestjs/jwt');
+    const ajeno = await new JwtService({ secret: 'clave_ajena_solo_pruebas' })
+      .signAsync({ sub: randomUUID(), username });
+    await request(app.getHttpServer()).get('/auth/perfil')
+      .set('Authorization', `Bearer ${ajeno}`).expect(401);
+  });
+
+  it('I13 perfil no expone password_hash', async () => {
+    const res = await request(app.getHttpServer()).get('/auth/perfil')
+      .set('Authorization', `Bearer ${accessToken}`).expect(200);
+    expect(JSON.stringify(res.body)).not.toMatch(/password_hash|codigo_hash/);
+  });
 });
