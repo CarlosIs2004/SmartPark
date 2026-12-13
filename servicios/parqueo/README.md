@@ -19,12 +19,14 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | :-- | :-- | :-- |
 | GET | `/mapa` | Zonas, puestos con su estado y totales por estado. Público, sin datos de conductores |
 | POST | `/simulacion/lectura-entrada` | Encargado. Simula la lectura de la cámara: `{ "placa": "DEM-1234" }` |
+| POST | `/simulacion/talanquera-entrada` | Encargado. Registra el ingreso: `{ "id_estancia": "…" }` |
 | GET | `/entrada/en-espera` | Encargado. Solicitudes con la placa por corregir |
 | PATCH | `/entrada/:id/placa` | Encargado. Corrige la placa: `{ "placa": "DEM-1234" }` |
 | PATCH | `/entrada/:id/provisional` | Encargado. Vehículo sin placa: `{ "descripcion": "Kia Rio rojo" }` |
 | POST | `/entrada/:id/placa-incorrecta` | Encargado. «Esta no es mi placa» desde la pantalla de la entrada |
 | POST | `/entrada/:id/qr` | Encargado. Emite el token que se muestra como QR |
 | POST | `/conductor/sesion` | Conductor. Abre la sesión al escanear el QR |
+| POST | `/conductor/destino` | Conductor. Elige el bloque y recibe el puesto más cercano: `{ "id_zona": "…" }` |
 | GET | `/conductor/estancia` | Conductor. Su estancia |
 | POST | `/conductor/placa-incorrecta` | Conductor. «Esta no es mi placa» desde el celular |
 
@@ -36,6 +38,12 @@ Todas las rutas protegidas usan `Authorization: Bearer <token>`.
 - **Conductor:** el token es el del QR. Da acceso solo a su estancia.
 
 Las coordenadas están en metros desde la esquina superior izquierda del plano.
+
+## Reglas de la reserva
+
+- El orden de cercanía de cada bloque está en la tabla `cercania`, tomado del prototipo.
+- La reserva dura `minutos_reserva` de la tarifa vigente (5 por defecto). Si el vehículo no ingresa, se cancela y el puesto vuelve a «Disponible».
+- Si el acceso del conductor terminó, la respuesta 401 trae `codigo`: `PARQUEADERO_LLENO` o `RESERVA_CANCELADA`.
 
 ## Cambios en la base
 

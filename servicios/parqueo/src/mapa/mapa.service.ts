@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Cercania } from './entities/cercania.entity';
 import { EstadoPuesto, Puesto } from './entities/puesto.entity';
 import { Zona } from './entities/zona.entity';
 
@@ -9,7 +10,21 @@ export class MapaService {
   constructor(
     @InjectRepository(Zona) private readonly zonas: Repository<Zona>,
     @InjectRepository(Puesto) private readonly puestos: Repository<Puesto>,
+    @InjectRepository(Cercania)
+    private readonly cercanias: Repository<Cercania>,
   ) {}
+
+  /**
+   * Spot ids ordered from nearest to farthest from a destination, whatever their
+   * state. Empty when the zone is not a destination.
+   */
+  async puestosPorCercania(id_zona: string): Promise<string[]> {
+    const filas = await this.cercanias.find({
+      where: { id_zona },
+      order: { orden: 'ASC' },
+    });
+    return filas.map((fila) => fila.id_puesto);
+  }
 
   /** Parking plan with the current state of every spot. Holds no driver data. */
   async obtener() {

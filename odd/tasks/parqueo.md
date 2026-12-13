@@ -15,11 +15,11 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 ## Tasks
 - T1 S1,S2 inline: project, database, plan seed, GET /mapa. status: done (RED 3 x 404, GREEN 4/4, build and lint ok). Risk: none
 - T2 S3,S7 inline: plate reading, correction, QR session, attendant guard through Identidad, audit of entry events. status: done (RED 15 failing, GREEN 19/19). Risk: item 2 (access guards), covered by E07, E13, E15
-- T3 S4 inline: assignment and reservation expiry. status: pending
+- T3 S4 inline: assignment, gate entry and reservation expiry. status: done (RED 13 failing, GREEN 32/32 five times; without the lock A04 fails). Risk: item 4 (concurrency); independent verification due at feature end
 - T4 inline: CI workflow for servicios/parqueo. status: pending
 - T5 S5 inline: occupation. status: pending
 - T6 S6 inline: payment and exit. status: pending
-- T7 S7,S8: attendant access, passes, incidents, audit. status: pending
+- T7 S8: passes, incidents, audit. status: pending
 
 ## Log
 - L1 User (2026-12-13): "Crea el tag, pero no vamos a avanzar en esta parte del proyecto porque tengo que ir haciendo con la ingeniera. Vamos con otra parte, con otro microservicio."
@@ -28,3 +28,4 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - L4 .env files are blocked for the agent; the user creates servicios/parqueo/.env from .env.example. Local runs by the agent pass `.env.example` values explicitly.
 - L5 User accepted the prototype's nearest order: "Si úsalo".
 - L6 Decisions in T2: EN_ESPERA state added for plates waiting for the attendant; Estancia.id_vehiculo is null only there or when cancelled. S7 guard moved from T7 to T2 so no attendant route is ever public. Plates accepted as ABC-123 or ABC-1234; motorcycle plates are not recognised. Image upload for the simulated camera (RF-01 "texto o imagen") is still pending.
+- L7 T3 checked with both real services running: LECTOR gets 403, ADMINISTRADOR operates the entrance, Bloque B gives B-12, the timer cancels an expired reservation. New table not in the DER: cercania.

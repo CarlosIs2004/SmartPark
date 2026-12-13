@@ -7,16 +7,24 @@ import { EntradaController } from './entrada.controller';
 import { EntradaService } from './entrada.service';
 import { Estancia } from './entities/estancia.entity';
 import { SesionQr } from './entities/sesion-qr.entity';
+import { Tarifa } from './entities/tarifa.entity';
 import { Vehiculo } from './entities/vehiculo.entity';
 import { EstanciasService } from './estancias.service';
+import { ReservasService } from './reservas.service';
 import { SimulacionController } from './simulacion.controller';
 
 @Module({
   imports: [
     MapaModule,
-    TypeOrmModule.forFeature([Estancia, Vehiculo, SesionQr, RegistroAuditoria]),
+    TypeOrmModule.forFeature([
+      Estancia,
+      Vehiculo,
+      SesionQr,
+      Tarifa,
+      RegistroAuditoria,
+    ]),
   ],
   controllers: [EntradaController, SimulacionController, ConductorController],
-  providers: [EstanciasService, EntradaService],
+  providers: [EstanciasService, EntradaService, ReservasService],
 })
 export class EstanciasModule {}

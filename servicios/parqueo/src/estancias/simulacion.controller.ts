@@ -1,14 +1,19 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { EncargadoActual, EncargadoGuard } from '../acceso/encargado.guard';
 import type { Encargado } from '../acceso/encargado.guard';
 import { LecturaPlacaDto } from './dto/entrada.dto';
+import { TalanqueraDto } from './dto/reserva.dto';
 import { EntradaService } from './entrada.service';
+import { ReservasService } from './reservas.service';
 
 /** RF-20: events that a real camera or gate would send. */
 @Controller('simulacion')
 @UseGuards(EncargadoGuard)
 export class SimulacionController {
-  constructor(private readonly entrada: EntradaService) {}
+  constructor(
+    private readonly entrada: EntradaService,
+    private readonly reservas: ReservasService,
+  ) {}
 
   @Post('lectura-entrada')
   leerPlaca(
@@ -16,5 +21,14 @@ export class SimulacionController {
     @EncargadoActual() encargado: Encargado,
   ) {
     return this.entrada.registrarLectura(dto.placa, encargado);
+  }
+
+  @Post('talanquera-entrada')
+  @HttpCode(200)
+  levantarTalanquera(
+    @Body() dto: TalanqueraDto,
+    @EncargadoActual() encargado: Encargado,
+  ) {
+    return this.reservas.registrarIngreso(dto.id_estancia, encargado);
   }
 }
