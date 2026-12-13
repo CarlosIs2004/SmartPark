@@ -1,0 +1,28 @@
+Parqueo microservice (servicios/parqueo): second SmartPark microservice, NestJS + own PostgreSQL database parqueo_db.
+Branch: desarrollo, commits per task, no PR yet. Delivery strategy: ask-on-risk. Source plan: Documents/Plan_Microservicios.md.
+Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo. Do not edit taller_cicd.
+
+## Specs
+- S1 Base: "Cada servicio accede solo a su propia base." Independent NestJS project and database, no dependency on taller_cicd.
+- S2 Map: spot states «Disponible», «En reserva» and «Ocupado» (H-02). Plan and coordinates from Documents/SmartPark_prototipo_navegable.html: 18 spots (A-01..A-06, B-10..B-15, C-01..C-06), zones Bloque A, Bloque B, Bloque C and Vestíbulo; 4.4 px = 1 m. Assumption: each spot belongs to the block with its letter.
+- S3 Entry: RF-01, RF-02, RF-03, RF-20: simulated plate reading, correction, QR that carries no plate.
+- S4 Assignment: RF-05 "puesto «Disponible» está más cerca del bloque de destino"; tie: "asignar el de menor número de puesto"; RF-06 «Parqueadero lleno»; CP-02 two simultaneous requests for one spot; RF-08 entry; RN-05 «Reserva cancelada» after 5 minutes.
+- S5 Occupation: RF-16, RF-17, RF-18, RN-01 to RN-04, RN-12.
+- S6 Payment and exit: RF-09 to RF-12, RN-07, RN-08.
+- S7 Attendant access: validate with Identidad GET /auth/perfil.
+- S8 Monthly passes: RF-21, RF-22, RN-11. Incidents: RF-23. Audit: RNF-09.
+
+## Tasks
+- T1 S1,S2 inline: project, database, plan seed, GET /mapa. status: done (RED 3 x 404, GREEN 4/4, build and lint ok). Risk: none
+- T2 S3 inline: entry and QR session. status: pending
+- T3 S4 inline: assignment and reservation expiry. status: pending
+- T4 inline: CI workflow for servicios/parqueo. status: pending
+- T5 S5 inline: occupation. status: pending
+- T6 S6 inline: payment and exit. status: pending
+- T7 S7,S8: attendant access, passes, incidents, audit. status: pending
+
+## Log
+- L1 User (2026-12-13): "Crea el tag, pero no vamos a avanzar en esta parte del proyecto porque tengo que ir haciendo con la ingeniera. Vamos con otra parte, con otro microservicio."
+- L2 User, same day: "ya necesito acabar lo más pronto posible todo. Pero vamos paso a paso." and "No, deja todo en desarrollo aún."
+- L3 Finding: the prototype's NEAR order is hand-written; neither Euclidean nor Manhattan distance over its coordinates reproduces it (Bloque B gives A-03, the documented scenario expects B-12). Needs a decision before T3.
+- L4 .env files are blocked for the agent; the user creates servicios/parqueo/.env from .env.example. Local runs by the agent pass `.env.example` values explicitly.
