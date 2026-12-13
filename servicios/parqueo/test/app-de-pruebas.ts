@@ -67,6 +67,16 @@ export class AppDePruebas {
     await this.db.query(`UPDATE puesto SET estado = 'DISPONIBLE'`);
   }
 
+  /**
+   * Opens every pooled connection. Otherwise the first request of a race wins
+   * just because the others are still connecting, and the test proves nothing.
+   */
+  async abrirConexiones() {
+    await Promise.all(
+      Array.from({ length: 10 }, () => this.db.query('SELECT pg_sleep(0.1)')),
+    );
+  }
+
   http() {
     return request(this.app.getHttpServer());
   }

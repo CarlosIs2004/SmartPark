@@ -265,18 +265,27 @@ describe('Confirmación de ocupación', () => {
     ]);
   });
 
-  it('O10 dos conductores que confirman a la vez el mismo puesto libre: solo uno lo ocupa', async () => {
-    const a = await dentro('DEM-1111');
-    const b = await dentro('DEM-2222');
-    await estacionar(a, 'B-11');
-    await estacionar(b, 'B-11');
+  it('O10 ocho conductores que confirman a la vez el mismo puesto libre: solo uno lo ocupa', async () => {
+    const conductores = [];
+    for (let i = 0; i < 8; i++) {
+      const c = await dentro(`DEM-200${i}`);
+      await estacionar(c, 'C-01');
+      conductores.push(c);
+    }
 
-    const r = await Promise.all([
-      confirmar(a.token, 'B-11'),
-      confirmar(b.token, 'B-11'),
+    await t.abrirConexiones();
+    const r = await Promise.all(
+      conductores.map((c) => confirmar(c.token, 'C-01')),
+    );
+
+    expect(r.map((x) => x.status).sort((x, y) => x - y)).toEqual([
+      200,
+      ...Array(7).fill(409),
     ]);
-
-    expect(r.map((x) => x.status).sort((x, y) => x - y)).toEqual([200, 409]);
+    const [{ total }] = await t.db.query(
+      `SELECT count(*)::int total FROM estancia WHERE ocupacion = 'CONFIRMADA'`,
+    );
+    expect(total).toBe(1);
   });
 
   it('O11 sin confirmar a tiempo, el puesto se libera y se alerta al encargado (RF-17, CP-10)', async () => {

@@ -78,6 +78,7 @@ describe('Asignación y reserva del puesto', () => {
       `UPDATE puesto SET estado = 'OCUPADO' WHERE codigo <> 'C-06'`,
     );
 
+    await t.abrirConexiones();
     const respuestas = await Promise.all([
       elegir(a.token, 'Bloque A'),
       elegir(b.token, 'Bloque B'),
@@ -105,6 +106,7 @@ describe('Asignación y reserva del puesto', () => {
     for (let i = 0; i < 10; i++)
       conductores.push(await t.ingresarConQr(`DEM-100${i}`));
 
+    await t.abrirConexiones();
     const respuestas = await Promise.all(
       conductores.map((c) => elegir(c.token, 'Bloque B')),
     );
@@ -115,6 +117,7 @@ describe('Asignación y reserva del puesto', () => {
 
   it('A05 no permite pedir otro puesto ni repetir la solicitud a la vez (P-02)', async () => {
     const { token } = await t.ingresarConQr('DEM-1234');
+    await t.abrirConexiones();
     const respuestas = await Promise.all([
       elegir(token, 'Bloque B'),
       elegir(token, 'Bloque A'),
