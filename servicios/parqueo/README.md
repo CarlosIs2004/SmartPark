@@ -18,8 +18,32 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | Método | Ruta | Descripción |
 | :-- | :-- | :-- |
 | GET | `/mapa` | Zonas, puestos con su estado y totales por estado. Público, sin datos de conductores |
+| POST | `/simulacion/lectura-entrada` | Encargado. Simula la lectura de la cámara: `{ "placa": "DEM-1234" }` |
+| GET | `/entrada/en-espera` | Encargado. Solicitudes con la placa por corregir |
+| PATCH | `/entrada/:id/placa` | Encargado. Corrige la placa: `{ "placa": "DEM-1234" }` |
+| PATCH | `/entrada/:id/provisional` | Encargado. Vehículo sin placa: `{ "descripcion": "Kia Rio rojo" }` |
+| POST | `/entrada/:id/placa-incorrecta` | Encargado. «Esta no es mi placa» desde la pantalla de la entrada |
+| POST | `/entrada/:id/qr` | Encargado. Emite el token que se muestra como QR |
+| POST | `/conductor/sesion` | Conductor. Abre la sesión al escanear el QR |
+| GET | `/conductor/estancia` | Conductor. Su estancia |
+| POST | `/conductor/placa-incorrecta` | Conductor. «Esta no es mi placa» desde el celular |
+
+## Acceso
+
+Todas las rutas protegidas usan `Authorization: Bearer <token>`.
+
+- **Encargado:** el token es el JWT de Identidad. Parqueo lo valida con `GET /auth/perfil` (`IDENTIDAD_URL`) y exige el rol `ROL_ENCARGADO`.
+- **Conductor:** el token es el del QR. Da acceso solo a su estancia.
 
 Las coordenadas están en metros desde la esquina superior izquierda del plano.
+
+## Cambios en la base
+
+Los archivos de `database/` se aplican solo al crear el volumen. Después de agregar uno, recrear la base de desarrollo (se pierden sus datos):
+
+```bash
+docker compose down -v && docker compose up -d
+```
 
 ## Pruebas
 
