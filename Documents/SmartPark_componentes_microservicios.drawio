@@ -1,0 +1,141 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Componentes por microservicio" id="smartpark-componentes">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1920" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="capa_pres" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=13;strokeColor=#666666;fontColor=#333333;" value="Capa de presentación (web)" vertex="1">
+          <mxGeometry height="150" width="1560" x="20" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="capa_neg" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=13;strokeColor=#666666;fontColor=#333333;" value="Capa de negocio (servidor)" vertex="1">
+          <mxGeometry height="380" width="1560" x="20" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="ms_ide" parent="1" vertex="1" value="Microservicio Identidad (taller_cicd)" style="rounded=0;whiteSpace=wrap;html=1;dashed=0;fillColor=#eaf1fb;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=13;strokeWidth=2;strokeColor=#6c8ebf;fontColor=#333333;"><mxGeometry x="40" y="350" width="380" height="180" as="geometry" /></mxCell><mxCell id="ms_par" parent="1" vertex="1" value="Microservicio Parqueo (nuevo)" style="rounded=0;whiteSpace=wrap;html=1;dashed=0;fillColor=#eef7ec;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=13;strokeWidth=2;strokeColor=#82b366;fontColor=#333333;"><mxGeometry x="560" y="350" width="1000" height="180" as="geometry" /></mxCell><mxCell id="capa_dat" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=13;strokeColor=#666666;fontColor=#333333;" value="Capa de datos" vertex="1">
+          <mxGeometry height="190" width="1560" x="20" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="capa_int" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=13;strokeColor=#666666;fontColor=#333333;" value="Integraciones (simuladas)" vertex="1">
+          <mxGeometry height="520" width="280" x="1620" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="d01" edge="1" parent="1" source="entrada" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5000;exitY=1;exitDx=0;exitDy=0;entryX=0.1645;entryY=0;entryDx=0;entryDy=0;" target="api" value="HTTPS/JSON">
+          <mxGeometry relative="1" x="-0.5" as="geometry" />
+        </mxCell>
+        <mxCell id="d02" edge="1" parent="1" source="panel" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5000;exitY=1;exitDx=0;exitDy=0;entryX=0.4934;entryY=0;entryDx=0;entryDy=0;" target="api" value="HTTPS/JSON">
+          <mxGeometry relative="1" x="-0.5" as="geometry" />
+        </mxCell>
+        <mxCell id="d03" edge="1" parent="1" source="app" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5000;exitY=1;exitDx=0;exitDy=0;entryX=0.8224;entryY=0;entryDx=0;entryDy=0;" target="api" value="HTTPS/JSON">
+          <mxGeometry relative="1" x="-0.5" as="geometry" />
+        </mxCell>
+        <mxCell id="d17" edge="1" parent="1" source="app" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=1.0000;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.5;entryDx=0;entryDy=0;" target="gps" value="ubicación y precisión">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="entrada" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Pantalla de la entrada&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;P-12&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="260" x="160" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="entrada_icono" parent="entrada" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="panel" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Panel web del encargado&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;P-04, P-05, P-06, P-09, P-10, P-11&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="260" x="660" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="panel_icono" parent="panel" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="app" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Aplicación web del conductor&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;Navegador del celular · P-00 a P-08, P-13&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="260" x="1160" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="app_icono" parent="app" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="api" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;API Gateway&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;Punto único de entrada: solo enruta; cada microservicio valida el acceso&lt;/font&gt;" vertex="1">
+          <mxGeometry height="60" width="1520" x="40" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="api_icono" parent="api" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auth" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Autenticación&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;RNF-03 · login y roles&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="52" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="auth_icono" parent="auth" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mapa" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;dashed=1;" value="&lt;b&gt;Módulo de mapas&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;RF-05 (cercanía), RF-07, RF-14&lt;br&gt;Aislado: extraíble&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="190" x="580" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="mapa_icono" parent="mapa" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="estancias" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Módulo de estancias&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;RF-01 a RF-06, RF-08,&lt;br&gt;RF-15 a RF-18, RF-23&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="190" x="840" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="estancias_icono" parent="estancias" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cobro" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Módulo de cobro y salida&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;RF-09 a RF-12&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="180" x="1125" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="cobro_icono" parent="cobro" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mensuales" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Módulo de mensualidades&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;RF-21, RF-22&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="175" x="1370" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="mensuales_icono" parent="mensuales" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bd" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;fontSize=12;spacingLeft=10;spacingRight=10;" value="&lt;b&gt;parqueo_db&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;Vehículo, estancia, sesión QR, zona, puesto, confirmación de ocupación, incidencia, pago, tarifa, mensualidad y auditoría&lt;/font&gt;" vertex="1">
+          <mxGeometry height="135" width="360" x="880" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="gps" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;font style=&quot;font-size:10px&quot;&gt;«servicio externo»&lt;/font&gt;&lt;br&gt;&lt;b&gt;GPS del celular&lt;/b&gt;" vertex="1">
+          <mxGeometry height="70" width="240" x="1640" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="sim" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Panel de simulación de eventos&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;RF-20 · se opera desde P-09&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="240" x="1640" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="sim_icono" parent="sim" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="camara" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;font style=&quot;font-size:10px&quot;&gt;«dispositivo externo»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Cámara de placas (LPR)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="70" width="240" x="1640" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="talanquera" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;font style=&quot;font-size:10px&quot;&gt;«dispositivo externo»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Talanquera&lt;/b&gt;" vertex="1">
+          <mxGeometry height="70" width="240" x="1640" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="correo" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontSize=12;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;font style=&quot;font-size:10px&quot;&gt;«correo simulado»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Bandeja de correo de prueba&lt;/b&gt;" vertex="1">
+          <mxGeometry height="62" width="240" x="1640" y="460" as="geometry" />
+        </mxCell>
+      <mxCell id="cuentas" parent="1" style="html=1;dropTarget=0;whiteSpace=wrap;fontSize=12;spacingLeft=6;spacingRight=26;" value="&lt;b&gt;Cuentas&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;RF-13, RF-19, RF-24&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="170" x="236" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="cuentas_icono" parent="cuentas" style="shape=module;jettyWidth=8;jettyHeight=4;" value="" vertex="1">
+          <mxGeometry height="20" relative="1" width="20" x="1" as="geometry">
+            <mxPoint x="-27" y="7" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bd_ide" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=14;fontSize=12;spacingLeft=10;spacingRight=10;" value="&lt;b&gt;identidad_db&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;Persona, usuario, rol, usuario-rol,&lt;br&gt;código de verificación y auditoría&lt;/font&gt;" vertex="1">
+          <mxGeometry height="135" width="280" x="90" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="m01" edge="1" parent="1" source="api" target="ms_ide" value="login, cuentas y verificación" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.125;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m02" edge="1" parent="1" source="api" target="ms_par" value="ingreso, QR, ocupación, pago, salida y eventos" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.6710526315789473;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m03" edge="1" parent="1" source="ms_par" target="ms_ide" value="GET /auth/perfil" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=1;entryY=0.25;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m04" edge="1" parent="1" source="ms_ide" target="bd_ide" value="SQL" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0.06;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m05" edge="1" parent="1" source="ms_par" target="bd" value="SQL" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0.06;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m06" edge="1" parent="1" source="estancias" target="mapa" value="cercanía" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m07" edge="1" parent="1" source="cobro" target="estancias" value="cerrar estancia" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m08" edge="1" parent="1" source="cobro" target="mensuales" value="vigencia" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m09" edge="1" parent="1" source="sim" target="api" value="eventos «simulado»" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.15;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1600" y="205" /><mxPoint x="1600" y="249" /></Array></mxGeometry></mxCell><mxCell id="m10" edge="1" parent="1" source="camara" target="api" value="placa leída" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.2;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m11" edge="1" parent="1" source="ms_par" target="talanquera" value="abrir / cerrar" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.3056;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="m12" edge="1" parent="1" source="ms_ide" target="correo" value="código de verificación" style="endArrow=open;endSize=10;dashed=1;html=1;rounded=0;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.9;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;"><mxGeometry relative="1" as="geometry" x="-0.4"><Array as="points"><mxPoint x="382" y="560" /><mxPoint x="1760" y="560" /></Array></mxGeometry></mxCell></root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
