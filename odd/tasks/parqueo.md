@@ -17,7 +17,7 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - T2 S3,S7 inline: plate reading, correction, QR session, attendant guard through Identidad, audit of entry events. status: done (RED 15 failing, GREEN 19/19). Risk: item 2 (access guards), covered by E07, E13, E15
 - T3 S4 inline: assignment, gate entry and reservation expiry. status: done (RED 13 failing, GREEN 32/32 five times; without the lock A04 fails). Risk: item 4 (concurrency); independent verification due at feature end
 - T4 inline: CI workflow for servicios/parqueo. status: pending
-- T5 S5 inline: occupation. status: pending
+- T5 S5 inline: occupation, spot change, timeout, alerts, manual confirmation. status: done (RED 20 failing, GREEN 52/52 five times). Risk: item 4 (concurrency); independent verification due at feature end
 - T6 S6 inline: payment and exit. status: pending
 - T7 S8: passes, incidents, audit. status: pending
 
@@ -29,3 +29,5 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - L5 User accepted the prototype's nearest order: "Si úsalo".
 - L6 Decisions in T2: EN_ESPERA state added for plates waiting for the attendant; Estancia.id_vehiculo is null only there or when cancelled. S7 guard moved from T7 to T2 so no attendant route is ever public. Plates accepted as ABC-123 or ABC-1234; motorcycle plates are not recognised. Image upload for the simulated camera (RF-01 "texto o imagen") is still pending.
 - L7 T3 checked with both real services running: LECTOR gets 403, ADMINISTRADOR operates the entrance, Bloque B gives B-12, the timer cancels an expired reservation. New table not in the DER: cercania.
+- L8 User approved T5: "Vamos entonces con la confirmación de la ocupación. Enfoquémonos solo en eso." then "si".
+- L9 Decisions in T5: «ubicación no confirmada» is estancia.ocupacion, so the stay remains ACTIVA and can still be paid. Alerts use the DER table incidencia. Assumption: a signal gap up to 20 s keeps the still minute (RN-12 gives no number). Left for RF-23: the driver's «no se pudo validar la ubicación» report, which holds the spot past the time limit (RN-04, RN-12).

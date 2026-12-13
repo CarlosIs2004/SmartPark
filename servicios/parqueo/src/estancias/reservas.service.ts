@@ -9,13 +9,11 @@ import { Encargado } from '../acceso/encargado.guard';
 import { auditarEstancia } from '../auditoria/auditar';
 import { Puesto } from '../mapa/entities/puesto.entity';
 import { MapaService } from '../mapa/mapa.service';
+import { bloquearAsignaciones } from './candado-asignacion';
 import { Estancia } from './entities/estancia.entity';
 import { Tarifa } from './entities/tarifa.entity';
 import { EstanciasService } from './estancias.service';
 import { avisoDeCierre } from './motivos';
-
-// Arbitrary key: every transaction that picks a free spot takes this lock.
-const CANDADO_ASIGNACION = 7_201;
 
 @Injectable()
 export class ReservasService {
@@ -121,9 +119,7 @@ export class ReservasService {
     manager: EntityManager,
     cercanos: string[],
   ): Promise<string | undefined> {
-    await manager.query('SELECT pg_advisory_xact_lock($1)', [
-      CANDADO_ASIGNACION,
-    ]);
+    await bloquearAsignaciones(manager);
     const libres = await manager.find(Puesto, {
       select: { id_puesto: true },
       where: { estado: 'DISPONIBLE' },

@@ -3,13 +3,18 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { RegistroAuditoria } from '../auditoria/registro-auditoria.entity';
 import { MapaModule } from '../mapa/mapa.module';
 import { ConductorController } from './conductor.controller';
+import { EncargadoController } from './encargado.controller';
 import { EntradaController } from './entrada.controller';
 import { EntradaService } from './entrada.service';
+import { ConfirmacionOcupacion } from './entities/confirmacion-ocupacion.entity';
 import { Estancia } from './entities/estancia.entity';
+import { Incidencia } from './entities/incidencia.entity';
 import { SesionQr } from './entities/sesion-qr.entity';
 import { Tarifa } from './entities/tarifa.entity';
+import { UbicacionTemporal } from './entities/ubicacion-temporal.entity';
 import { Vehiculo } from './entities/vehiculo.entity';
 import { EstanciasService } from './estancias.service';
+import { OcupacionService } from './ocupacion.service';
 import { ReservasService } from './reservas.service';
 import { SimulacionController } from './simulacion.controller';
 
@@ -22,9 +27,22 @@ import { SimulacionController } from './simulacion.controller';
       SesionQr,
       Tarifa,
       RegistroAuditoria,
+      ConfirmacionOcupacion,
+      Incidencia,
+      UbicacionTemporal,
     ]),
   ],
-  controllers: [EntradaController, SimulacionController, ConductorController],
-  providers: [EstanciasService, EntradaService, ReservasService],
+  controllers: [
+    EntradaController,
+    SimulacionController,
+    ConductorController,
+    EncargadoController,
+  ],
+  providers: [
+    EstanciasService,
+    EntradaService,
+    ReservasService,
+    OcupacionService,
+  ],
 })
 export class EstanciasModule {}

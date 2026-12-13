@@ -12,6 +12,8 @@ import { Vehiculo } from './vehiculo.entity';
 export type EstadoEstancia =
   'EN_ESPERA' | 'SOLICITADA' | 'ACTIVA' | 'PAGADA' | 'CERRADA' | 'CANCELADA';
 
+export type EstadoOcupacion = 'PENDIENTE' | 'CONFIRMADA' | 'NO_CONFIRMADA';
+
 export type MotivoCierre =
   'PARQUEADERO_LLENO' | 'RESERVA_CANCELADA' | 'REEMPLAZADA';
 
@@ -47,6 +49,8 @@ export class Estancia {
   @Column({ type: 'timestamptz', nullable: true })
   fecha_hora_salida!: Date | null;
   @Column({ type: 'varchar', length: 20 }) estado!: EstadoEstancia;
+  @Column({ type: 'varchar', length: 20, default: 'PENDIENTE' })
+  ocupacion!: EstadoOcupacion;
   @Column({ type: 'varchar', length: 30, nullable: true })
   motivo_cierre!: MotivoCierre | null;
 }

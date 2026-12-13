@@ -27,6 +27,10 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | POST | `/entrada/:id/qr` | Encargado. Emite el token que se muestra como QR |
 | POST | `/conductor/sesion` | Conductor. Abre la sesión al escanear el QR |
 | POST | `/conductor/destino` | Conductor. Elige el bloque y recibe el puesto más cercano: `{ "id_zona": "…" }` |
+| POST | `/conductor/ubicacion` | Conductor. Envía su posición y responde si puede confirmar: `{ "x": 33.75, "y": 48.86, "precision_m": 5 }` |
+| POST | `/conductor/ocupacion` | Conductor. «Estacioné aquí». Con `{ "codigo_puesto": "B-13" }` confirma en otro puesto |
+| GET | `/encargado/incidencias` | Encargado. Alertas pendientes con placa y puesto |
+| POST | `/encargado/estancias/:id/ocupacion` | Encargado. Registra el puesto real: `{ "codigo_puesto": "B-13" }` |
 | GET | `/conductor/estancia` | Conductor. Su estancia |
 | POST | `/conductor/placa-incorrecta` | Conductor. «Esta no es mi placa» desde el celular |
 
@@ -44,6 +48,15 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 - El orden de cercanía de cada bloque está en la tabla `cercania`, tomado del prototipo.
 - La reserva dura `minutos_reserva` de la tarifa vigente (5 por defecto). Si el vehículo no ingresa, se cancela y el puesto vuelve a «Disponible».
 - Si el acceso del conductor terminó, la respuesta 401 trae `codigo`: `PARQUEADERO_LLENO` o `RESERVA_CANCELADA`.
+
+## Confirmación de ocupación
+
+- La app envía la ubicación cada pocos segundos a `/conductor/ubicacion`. El botón se activa cuando `puede_confirmar` es `true`; si no, `motivo` dice qué falta.
+- Condiciones: ubicación y precisión dentro del radio del puesto (10 m por defecto) y 60 segundos sin desplazarse más de 5 m.
+- Un corte de señal de hasta 20 segundos no reinicia el minuto.
+- Para confirmar en otro puesto, la app envía su `codigo_puesto` en ambas rutas.
+- No se guarda el recorrido: solo la última posición y un punto de referencia, que se borran al confirmar o al vencer el tiempo.
+- Si el tiempo de reserva vence sin confirmación, el puesto se libera, `ocupacion` queda en `NO_CONFIRMADA` y se crea una incidencia para el encargado.
 
 ## Cambios en la base
 

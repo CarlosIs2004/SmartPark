@@ -23,6 +23,12 @@ export class EstanciasService {
     return estancia;
   }
 
+  /** Spot the stay holds now: none once the reservation time ran out. */
+  puestoRetenido(estancia: Estancia): string | null {
+    if (estancia.ocupacion === 'NO_CONFIRMADA') return null;
+    return estancia.id_puesto_ocupado ?? estancia.id_puesto_asignado;
+  }
+
   /** Cancels the stay, frees its spot and revokes the driver's access. */
   async cancelar(
     manager: EntityManager,
@@ -56,11 +62,14 @@ export class EstanciasService {
       },
     });
     if (!estancia) throw new NotFoundException('Estancia no encontrada');
-    const puesto = estancia.puesto_ocupado ?? estancia.puesto_asignado;
+    const puesto = this.puestoRetenido(estancia)
+      ? (estancia.puesto_ocupado ?? estancia.puesto_asignado)
+      : null;
     return {
       id_estancia: estancia.id_estancia,
       codigo: estancia.codigo,
       estado: estancia.estado,
+      ocupacion: estancia.ocupacion,
       motivo_cierre: estancia.motivo_cierre,
       placa: estancia.vehiculo?.placa ?? null,
       placa_leida: estancia.placa_leida,
