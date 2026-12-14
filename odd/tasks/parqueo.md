@@ -19,7 +19,9 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - T4 inline: CI workflow for servicios/parqueo. status: pending
 - T5 S5 inline: occupation, spot change, timeout, alerts, manual confirmation. status: done (RED 20 failing, GREEN 52/52 five times). Risk: item 4 (concurrency); independent verification due at feature end
 - T6 S6 inline: payment, grace period, exit reading, manual exit. status: done (RED 21 failing, GREEN 73/73 four times; without the row lock S06 fails). Risk: item 4 (concurrency) and 2 (exit authorization); independent verification due at feature end
-- T7 S8: passes, incidents, audit. status: pending
+- T7a S8 inline: monthly passes, charge after expiry. status: done (09a71d7, RED 9 failing, then RED 500 on renewal before payment; GREEN 83/83). Risk: item 3 (shared payment and exit rules)
+- T7b S8 inline: driver reports, review, resolution, spot change RN-03, held spot RN-04 and RN-12. status: done (RED 14 failing, GREEN 98/98 four times). Risk: item 4 (concurrency)
+- T8 gaps found at the end of T7: RN-09 attendant assigns a spot without a phone; RN-10 contingency records; settings (rate, pass value, reservation time, radius); RF-14 walking route; entry and exit images. status: pending
 
 ## Log
 - L1 User (2026-12-13): "Crea el tag, pero no vamos a avanzar en esta parte del proyecto porque tengo que ir haciendo con la ingeniera. Vamos con otra parte, con otro microservicio."
@@ -34,3 +36,5 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - L9 Decisions in T5: «ubicación no confirmada» is estancia.ocupacion, so the stay remains ACTIVA and can still be paid. Alerts use the DER table incidencia. Assumption: a signal gap up to 20 s keeps the still minute (RN-12 gives no number). Left for RF-23: the driver's «no se pudo validar la ubicación» report, which holds the spot past the time limit (RN-04, RN-12).
 - L10 User approved T6: "continua" (2026-12-14), after the push of desarrollo at ae3b73d (CI 49303766006 success).
 - L11 Decisions in T6: the liquidation freezes the charge time, like «detener tiempo» in the prototype, and the 15 minutes count from it. A zero difference after the grace period still has to be confirmed (monto 0). A pending incident blocks the automatic exit (RF-11) and the attendant uses the manual one. An unknown plate at the exit answers 409 PLACA_NO_IDENTIFICADA to the panel that sent the reading; no stored alert, because there is no stay to attach it to. The DER column Pago.estado is left out: only confirmed payments are stored. Comparing the entry and exit images is a check the attendant ticks; image upload does not exist yet.
+- L12 User approved T7: "Continua" (2026-12-14).
+- L13 Decisions in T7: a pass cannot be renewed while in force (409), so nobody pays the same days twice. The pass is taken at the entry gate; buying it while inside does not cover that stay. Parqueo checks the account with Identidad GET /auth/admin/usuarios, which returns no id_persona, so the pass keeps id_usuario and username. Card and transfer need a reference, as in the prototype; T6 payments now too. A spot reported as taken stays «Ocupado» until the report is solved or the attendant registers the other vehicle there. Solving «no se pudo validar la ubicación» without confirming the spot restarts the reservation time (assumption).

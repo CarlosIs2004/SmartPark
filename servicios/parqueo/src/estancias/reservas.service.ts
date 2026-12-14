@@ -40,15 +40,10 @@ export class ReservasService {
         await this.estancias.cancelar(manager, estancia, 'PARQUEADERO_LLENO');
         return false;
       }
-      const { minutos_reserva } = await manager.findOneByOrFail(Tarifa, {
-        vigente_hasta: IsNull(),
-      });
       await manager.update(Estancia, id, {
         id_zona_destino: id_zona,
         id_puesto_asignado: id_puesto,
-        fecha_limite_confirmacion: new Date(
-          Date.now() + minutos_reserva * 60_000,
-        ),
+        fecha_limite_confirmacion: await this.limiteReserva(manager),
       });
       return true;
     });
@@ -117,6 +112,20 @@ export class ReservasService {
         });
       }
     });
+  }
+
+  /** Nearest free spot to the block, in the caller's transaction. */
+  async reservarCercano(manager: EntityManager, id_zona: string) {
+    const cercanos = await this.mapa.puestosPorCercania(id_zona);
+    return this.reservarPrimeroLibre(manager, cercanos);
+  }
+
+  /** The reservation time counts from the assignment (RF-17). */
+  async limiteReserva(manager: EntityManager): Promise<Date> {
+    const { minutos_reserva } = await manager.findOneByOrFail(Tarifa, {
+      vigente_hasta: IsNull(),
+    });
+    return new Date(Date.now() + minutos_reserva * 60_000);
   }
 
   /**

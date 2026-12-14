@@ -11,7 +11,7 @@ import { Puesto } from '../mapa/entities/puesto.entity';
 import { bloquearAsignaciones } from './candado-asignacion';
 import { ConfirmacionOcupacion } from './entities/confirmacion-ocupacion.entity';
 import { Estancia } from './entities/estancia.entity';
-import { Incidencia, TipoIncidencia } from './entities/incidencia.entity';
+import { Incidencia, TipoAlerta } from './entities/incidencia.entity';
 import { UbicacionTemporal } from './entities/ubicacion-temporal.entity';
 import { EstanciasService } from './estancias.service';
 import {
@@ -75,7 +75,9 @@ export class OcupacionService {
     const rechazo = await this.db.transaction(async (manager) => {
       const estancia = await this.estancias.bloquear(manager, id);
       this.exigirPendiente(estancia);
-      if (estancia.fecha_limite_confirmacion! <= new Date()) {
+      // Null while a report holds the spot (RN-12).
+      const limite = estancia.fecha_limite_confirmacion;
+      if (limite && limite <= new Date()) {
         await this.marcarNoConfirmada(manager, estancia);
         return TIEMPO_VENCIDO;
       }
@@ -123,7 +125,7 @@ export class OcupacionService {
         throw new ConflictException('El vehículo no está en el parqueadero');
       }
       const puesto = await this.buscarPuesto(manager, estancia, codigo);
-      if (!(await this.ocupar(manager, estancia, puesto.id_puesto))) {
+      if (!(await this.ocupar(manager, estancia, puesto.id_puesto, true))) {
         throw new ConflictException(PUESTO_NO_DISPONIBLE);
       }
       await manager.insert(ConfirmacionOcupacion, {
@@ -131,10 +133,10 @@ export class OcupacionService {
         id_puesto: puesto.id_puesto,
         metodo: 'MANUAL',
       });
-      await manager.update(
-        Incidencia,
-        { id_estancia: id, estado: 'PENDIENTE', origen: 'SISTEMA' },
-        { estado: 'RESUELTA', fecha_resolucion: new Date() },
+      await this.estancias.resolverUbicacion(
+        manager,
+        id,
+        `Puesto ${puesto.codigo} confirmado por el encargado`,
       );
       await auditarEstancia(manager, {
         accion: 'CONFIRMACION_MANUAL',
@@ -145,24 +147,6 @@ export class OcupacionService {
       });
     });
     return this.estancias.ver(id);
-  }
-
-  async incidenciasPendientes() {
-    const pendientes = await this.db.getRepository(Incidencia).find({
-      where: { estado: 'PENDIENTE' },
-      relations: { puesto: true, estancia: { vehiculo: true } },
-      order: { fecha_reporte: 'ASC' },
-    });
-    return pendientes.map((i) => ({
-      id_incidencia: i.id_incidencia,
-      tipo: i.tipo,
-      id_estancia: i.id_estancia,
-      codigo_estancia: i.estancia.codigo,
-      placa: i.estancia.vehiculo?.placa ?? null,
-      puesto: i.puesto.codigo,
-      observacion: i.observacion,
-      fecha_reporte: i.fecha_reporte,
-    }));
   }
 
   /** RF-17: frees the spots nobody confirmed in time. */
@@ -204,21 +188,22 @@ export class OcupacionService {
 
   /**
    * Moves the stay to the spot and frees the one it held. Returns false when
-   * the spot belongs to another stay.
+   * the spot belongs to another stay. Only the attendant can also register a
+   * vehicle in a spot reported as taken by an unknown one (RN-03).
    */
   private async ocupar(
     manager: EntityManager,
     estancia: Estancia,
     id_puesto: string,
+    esEncargado = false,
   ): Promise<boolean> {
     const actual = this.estancias.puestoRetenido(estancia);
     if (id_puesto !== actual) {
       await bloquearAsignaciones(manager);
-      if (
-        !(await manager.existsBy(Puesto, { id_puesto, estado: 'DISPONIBLE' }))
-      ) {
-        return false;
-      }
+      const libre = esEncargado
+        ? !(await this.estancias.tieneDueno(manager, id_puesto))
+        : await manager.existsBy(Puesto, { id_puesto, estado: 'DISPONIBLE' });
+      if (!libre) return false;
       if (actual)
         await manager.update(Puesto, actual, { estado: 'DISPONIBLE' });
     }
@@ -254,7 +239,7 @@ export class OcupacionService {
     manager: EntityManager,
     id_estancia: string,
     id_puesto: string,
-    tipo: TipoIncidencia,
+    tipo: TipoAlerta,
   ) {
     await manager
       .createQueryBuilder()

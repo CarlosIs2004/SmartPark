@@ -29,7 +29,9 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | POST | `/conductor/destino` | Conductor. Elige el bloque y recibe el puesto más cercano: `{ "id_zona": "…" }` |
 | POST | `/conductor/ubicacion` | Conductor. Envía su posición y responde si puede confirmar: `{ "x": 33.75, "y": 48.86, "precision_m": 5 }` |
 | POST | `/conductor/ocupacion` | Conductor. «Estacioné aquí». Con `{ "codigo_puesto": "B-13" }` confirma en otro puesto |
-| GET | `/encargado/incidencias` | Encargado. Alertas pendientes con placa y puesto |
+| GET | `/encargado/incidencias` | Encargado. Alertas y novedades abiertas con placa y puesto |
+| POST | `/encargado/incidencias/:id/revision` | Encargado. La marca «en revisión» |
+| POST | `/encargado/incidencias/:id/resolucion` | Encargado. La cierra: `{ "solucion": "…" }` |
 | POST | `/encargado/estancias/:id/ocupacion` | Encargado. Registra el puesto real: `{ "codigo_puesto": "B-13" }` |
 | GET | `/encargado/estancias` | Encargado. Vehículos dentro, con lo pagado y la hora límite de salida |
 | POST | `/encargado/estancias/:id/liquidacion` | Encargado. Calcula el cobro y detiene el tiempo en ese momento |
@@ -38,6 +40,8 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | POST | `/encargado/estancias/:id/salida` | Encargado. Salida manual: `{ "motivo": "…", "qr_verificado": true, "imagen_verificada": true, "descripcion_verificada": true }` |
 | GET | `/mensualidades` | Encargado. Mensualidades con su vigencia |
 | POST | `/mensualidades` | Encargado. Registra una para una cuenta verificada: `{ "username": "…", "placa": "DEM-1234", "metodo": "EFECTIVO" }` |
+| GET | `/conductor/novedades` | Conductor. Sus novedades con estado y solución |
+| POST | `/conductor/novedades` | Conductor. Reporta una: `{ "tipo": "PUESTO_OCUPADO", "observacion": "…", "codigo_puesto": "B-12" }` |
 | GET | `/conductor/estancia` | Conductor. Su estancia |
 | POST | `/conductor/placa-incorrecta` | Conductor. «Esta no es mi placa» desde el celular |
 
@@ -80,6 +84,14 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 - Dura desde el pago hasta el mismo día del mes siguiente. El valor es `valor_mensualidad` de la tarifa vigente. Se puede renovar cuando vence.
 - Si está vigente al ingresar, la estancia queda como `es_mensual` y sale sin cobro. Si vence durante la estancia, se cobra solo el tiempo posterior.
 - Los pagos con `TARJETA` o `TRANSFERENCIA` exigen `referencia`, aquí y en el cobro por estancia.
+
+## Novedades
+
+- Tipos: `PUESTO_OCUPADO`, `PUESTO_DANADO`, `PUESTO_MAL_ASIGNADO`, `UBICACION_NO_VALIDADA` y `OTRO`. La observación es obligatoria (máximo 300 caracteres).
+- `PUESTO_OCUPADO` antes de confirmar: el conductor recibe el siguiente puesto más cercano y tiempo nuevo. El anterior queda «Ocupado» hasta que el encargado resuelva la novedad o registre ahí al otro vehículo.
+- `UBICACION_NO_VALIDADA` antes de confirmar: el puesto no se libera por tiempo. Se cierra sola si el encargado confirma el puesto; si la resuelve sin confirmarlo, el tiempo de reserva empieza de nuevo.
+- Conviene enviar `codigo_puesto`: evita que un doble toque se aplique al puesto nuevo.
+- Con una novedad o alerta abierta, la salida requiere autorización manual (RF-11).
 
 ## Cambios en la base
 

@@ -1,11 +1,11 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, In, Not } from 'typeorm';
 import { Encargado } from '../acceso/encargado.guard';
 import { auditarEstancia } from '../auditoria/auditar';
 import { MensualidadesService } from '../mensualidades/mensualidades.service';
 import { SalidaManualDto } from './dto/salida.dto';
 import { Estancia } from './entities/estancia.entity';
-import { Incidencia } from './entities/incidencia.entity';
+import { EstadoIncidencia, Incidencia } from './entities/incidencia.entity';
 import { Vehiculo } from './entities/vehiculo.entity';
 import { EstanciasService } from './estancias.service';
 import { normalizarPlaca } from './placa';
@@ -43,7 +43,7 @@ export class SalidaService {
         (await this.faltaPago(manager, estancia)) ??
         ((await manager.existsBy(Incidencia, {
           id_estancia: estancia.id_estancia,
-          estado: 'PENDIENTE',
+          estado: Not<EstadoIncidencia>('RESUELTA'),
         }))
           ? 'INCIDENCIA_PENDIENTE'
           : null);

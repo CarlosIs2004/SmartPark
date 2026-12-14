@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Not, Repository } from 'typeorm';
 import { Puesto } from '../mapa/entities/puesto.entity';
 import { Estancia, MotivoCierre } from './entities/estancia.entity';
-import { Incidencia } from './entities/incidencia.entity';
+import { EstadoIncidencia, Incidencia } from './entities/incidencia.entity';
 import { SesionQr } from './entities/sesion-qr.entity';
 import { UbicacionTemporal } from './entities/ubicacion-temporal.entity';
 
@@ -30,6 +30,43 @@ export class EstanciasService {
     if (estancia.ocupacion === 'NO_CONFIRMADA' || estancia.estado === 'CERRADA')
       return null;
     return estancia.id_puesto_ocupado ?? estancia.id_puesto_asignado;
+  }
+
+  /** Whether an open stay holds the spot, whatever its state on the map. */
+  async tieneDueno(
+    manager: EntityManager,
+    id_puesto: string,
+  ): Promise<boolean> {
+    const abiertas = await manager.find(Estancia, {
+      where: [
+        { id_puesto_asignado: id_puesto },
+        { id_puesto_ocupado: id_puesto },
+      ].map((puesto) => ({
+        ...puesto,
+        estado: In(['SOLICITADA', 'ACTIVA', 'PAGADA']),
+      })),
+    });
+    return abiertas.some((e) => this.puestoRetenido(e) === id_puesto);
+  }
+
+  /**
+   * Closes what was open about where this vehicle is. Reports about the spot
+   * itself stay open until the attendant solves them.
+   */
+  async resolverUbicacion(
+    manager: EntityManager,
+    id_estancia: string,
+    solucion: string,
+  ): Promise<void> {
+    const abierta = { id_estancia, estado: Not<EstadoIncidencia>('RESUELTA') };
+    await manager.update(
+      Incidencia,
+      [
+        { ...abierta, origen: 'SISTEMA' },
+        { ...abierta, tipo: 'UBICACION_NO_VALIDADA' },
+      ],
+      { estado: 'RESUELTA', solucion, fecha_resolucion: new Date() },
+    );
   }
 
   /** Cancels the stay, frees its spot and revokes the driver's access. */
@@ -64,12 +101,7 @@ export class EstanciasService {
       await manager.update(Puesto, id_puesto, { estado: 'DISPONIBLE' });
     }
     await manager.delete(UbicacionTemporal, id_estancia);
-    // Nothing is left to check at the spot once the vehicle is gone.
-    await manager.update(
-      Incidencia,
-      { id_estancia, estado: 'PENDIENTE' },
-      { estado: 'RESUELTA', fecha_resolucion: ahora },
-    );
+    await this.resolverUbicacion(manager, id_estancia, 'El vehículo salió');
     await this.revocarAcceso(manager, id_estancia);
   }
 

@@ -11,7 +11,9 @@ import {
 import { EncargadoActual, EncargadoGuard } from '../acceso/encargado.guard';
 import type { Encargado } from '../acceso/encargado.guard';
 import { PagoDto, SalidaManualDto } from './dto/salida.dto';
+import { ResolucionDto } from './dto/novedad.dto';
 import { ConfirmarManualDto } from './dto/ocupacion.dto';
+import { NovedadesService } from './novedades.service';
 import { OcupacionService } from './ocupacion.service';
 import { PagosService } from './pagos.service';
 import { SalidaService } from './salida.service';
@@ -24,6 +26,7 @@ export class EncargadoController {
     private readonly ocupacion: OcupacionService,
     private readonly pagos: PagosService,
     private readonly salida: SalidaService,
+    private readonly novedades: NovedadesService,
   ) {}
 
   @Get('estancias')
@@ -59,7 +62,26 @@ export class EncargadoController {
 
   @Get('incidencias')
   incidencias() {
-    return this.ocupacion.incidenciasPendientes();
+    return this.novedades.abiertas();
+  }
+
+  @Post('incidencias/:id/revision')
+  @HttpCode(200)
+  revisar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @EncargadoActual() encargado: Encargado,
+  ) {
+    return this.novedades.revisar(id, encargado);
+  }
+
+  @Post('incidencias/:id/resolucion')
+  @HttpCode(200)
+  resolver(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ResolucionDto,
+    @EncargadoActual() encargado: Encargado,
+  ) {
+    return this.novedades.resolver(id, dto.solucion, encargado);
   }
 
   @Post('estancias/:id/ocupacion')

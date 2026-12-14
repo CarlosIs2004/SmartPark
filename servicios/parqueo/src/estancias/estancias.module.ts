@@ -16,6 +16,7 @@ import { Tarifa } from './entities/tarifa.entity';
 import { UbicacionTemporal } from './entities/ubicacion-temporal.entity';
 import { Vehiculo } from './entities/vehiculo.entity';
 import { EstanciasService } from './estancias.service';
+import { NovedadesService } from './novedades.service';
 import { OcupacionService } from './ocupacion.service';
 import { PagosService } from './pagos.service';
 import { ReservasService } from './reservas.service';
@@ -51,6 +52,7 @@ import { SimulacionController } from './simulacion.controller';
     OcupacionService,
     PagosService,
     SalidaService,
+    NovedadesService,
   ],
 })
 export class EstanciasModule {}
