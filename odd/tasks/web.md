@@ -28,7 +28,7 @@ Tests: `npm test` (Vitest) and `npm run test:e2e` (Playwright, installed Chrome)
 - L2 Nobody else has pushed a frontend: only the user's commits exist in the remote branches, so it is built here.
 - L3 Route: inline. The user has not asked for subagents.
 - L4 User request, verbatim (2026-12-14): "guardar toda la información necesaria en donde dice odd para poder continuar esta creación."
-- L5 State on 2026-12-14. Commit 5404ad2 (W1) is local, not pushed. All of web/ is uncommitted. `npx tsc --noEmit` is clean and the 7 unit tests in src/base.test.ts pass; nothing has run in a browser and the app does not start yet because main.tsx does not exist. The Engram mirror is pending: its hook answers "session already ended". This file is the source.
+- L5 State on 2026-12-14. W1 is commit 5404ad2. The code of W2 to W4 is committed as work in progress and pushed to desarrollo with W1. `npx tsc --noEmit` is clean and the 7 unit tests in src/base.test.ts pass; nothing has run in a browser and the app does not start yet because main.tsx does not exist. The Engram mirror is pending: its hook answers "session already ended". This file is the source.
 
 ### What exists in web/
 - Stack: React 19, React Router 8 (import from `react-router`), Vite 8, TypeScript 6, Vitest 5, Playwright 1.66, oxlint, prettier, qrcode. Scripts in package.json.
@@ -53,7 +53,7 @@ Tests: `npm test` (Vitest) and `npm run test:e2e` (Playwright, installed Chrome)
    - No P-11 tab: out by S9.
 4. W6: login with any Identidad account, "Correo no verificado" leads to the six digit code (verificar, reenviar), then own passes. Keep this session apart from the attendant one.
 5. Browser check of the complete flow (entrance -> QR -> spot -> gate -> confirm -> payment -> exit) plus lleno, cancelled reservation, unconfirmed spot, reports and another person's access (CP-06).
-6. W7, then commits by unit: base, entrance, driver, panel, account, tests with CI.
+6. W7. Commit by unit: base (main and styles), panel, account, tests with CI.
 
 ### Rules the screens must respect
 - Stay states: EN_ESPERA, SOLICITADA, ACTIVA, PAGADA, CERRADA, CANCELADA. Occupation: PENDIENTE, CONFIRMADA, NO_CONFIRMADA. `fecha_limite_confirmacion` is null while the spot is held for review.
