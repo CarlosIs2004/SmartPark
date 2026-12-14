@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Not, Repository } from 'typeorm';
 import { Cercania } from './entities/cercania.entity';
 import { EstadoPuesto, Puesto } from './entities/puesto.entity';
 import { Zona } from './entities/zona.entity';
@@ -24,6 +24,19 @@ export class MapaService {
       order: { orden: 'ASC' },
     });
     return filas.map((fila) => fila.id_puesto);
+  }
+
+  /** Location radius of the spots. The attendant sets one value for all. */
+  async radio(manager: EntityManager): Promise<number> {
+    return (await manager.maximum(Puesto, 'radio_validacion_m'))!;
+  }
+
+  async fijarRadio(manager: EntityManager, metros: number): Promise<void> {
+    await manager.update(
+      Puesto,
+      { radio_validacion_m: Not(metros) },
+      { radio_validacion_m: metros },
+    );
   }
 
   /** Parking plan with the current state of every spot. Holds no driver data. */

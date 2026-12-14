@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
@@ -9,6 +10,10 @@ import { Encargado } from '../acceso/encargado.guard';
 import { generarTokenQr, resumenToken } from '../acceso/token-qr';
 import { auditarEstancia } from '../auditoria/auditar';
 import { Puesto } from '../mapa/entities/puesto.entity';
+import { MensualidadesService } from '../mensualidades/mensualidades.service';
+import { bloquearAsignaciones } from './candado-asignacion';
+import { ContingenciaDto } from './dto/contingencia.dto';
+import { ConfirmacionOcupacion } from './entities/confirmacion-ocupacion.entity';
 import { Estancia } from './entities/estancia.entity';
 import { SesionQr } from './entities/sesion-qr.entity';
 import { Vehiculo } from './entities/vehiculo.entity';
@@ -23,6 +28,7 @@ export class EntradaService {
   constructor(
     private readonly db: DataSource,
     private readonly estancias: EstanciasService,
+    private readonly mensualidades: MensualidadesService,
   ) {}
 
   /** RF-01: opens a request from a plate reading at the entrance. */
@@ -43,6 +49,62 @@ export class EntradaService {
         origen: 'SIMULADO',
         id_usuario: encargado.id_usuario,
         detalle: `Lectura: ${lectura}`,
+      });
+      return id_estancia;
+    });
+    return this.estancias.ver(id);
+  }
+
+  /** RN-10: a vehicle that came in while the system was down. */
+  async cargarContingencia(dto: ContingenciaDto, encargado: Encargado) {
+    const placa = normalizarPlaca(dto.placa);
+    if (!placa) throw new BadRequestException('Placa inválida');
+    const ingreso = new Date(dto.fecha_hora_ingreso);
+    if (ingreso > new Date()) {
+      throw new BadRequestException('La hora anotada no puede ser futura');
+    }
+    const id = await this.enTransaccion(async (manager) => {
+      const id_vehiculo = await this.vehiculoLibre(manager, placa);
+      await bloquearAsignaciones(manager);
+      const puesto = await manager.findOneBy(Puesto, {
+        codigo: dto.codigo_puesto,
+      });
+      if (!puesto) throw new NotFoundException('Puesto no encontrado');
+      if (puesto.estado !== 'DISPONIBLE') {
+        throw new ConflictException({
+          codigo: 'PUESTO_NO_DISPONIBLE',
+          message: 'El puesto no está disponible',
+        });
+      }
+      const { id_puesto } = puesto;
+      const { identifiers } = await manager.insert(Estancia, {
+        placa_leida: placa,
+        id_vehiculo,
+        id_puesto_asignado: id_puesto,
+        id_puesto_ocupado: id_puesto,
+        fecha_hora_ingreso: ingreso,
+        estado: 'ACTIVA',
+        ocupacion: 'CONFIRMADA',
+        es_contingencia: true,
+        es_mensual: await this.mensualidades.cubre(
+          manager,
+          id_vehiculo,
+          ingreso,
+        ),
+      });
+      const id_estancia: string = identifiers[0].id_estancia;
+      await manager.update(Puesto, id_puesto, { estado: 'OCUPADO' });
+      await manager.insert(ConfirmacionOcupacion, {
+        id_estancia,
+        id_puesto,
+        metodo: 'MANUAL',
+      });
+      await auditarEstancia(manager, {
+        accion: 'CONTINGENCIA',
+        id_estancia,
+        origen: 'ENCARGADO',
+        id_usuario: encargado.id_usuario,
+        detalle: `${placa}, puesto ${puesto.codigo}, ingreso ${ingreso.toISOString()}`,
       });
       return id_estancia;
     });

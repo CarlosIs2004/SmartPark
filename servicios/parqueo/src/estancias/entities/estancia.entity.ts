@@ -59,6 +59,8 @@ export class Estancia {
   fecha_limite_salida!: Date | null;
   /** It came in with a monthly pass in force (RF-22). */
   @Column({ type: 'boolean', default: false }) es_mensual!: boolean;
+  /** Written on paper while the system was down (RN-10). */
+  @Column({ type: 'boolean', default: false }) es_contingencia!: boolean;
   @Column({ type: 'varchar', length: 20 }) estado!: EstadoEstancia;
   @Column({ type: 'varchar', length: 20, default: 'PENDIENTE' })
   ocupacion!: EstadoOcupacion;

@@ -5,7 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DataSource, EntityManager, IsNull } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  IsNull,
+  LessThanOrEqual,
+  MoreThan,
+} from 'typeorm';
 import { Encargado } from '../acceso/encargado.guard';
 import { consultarIdentidad } from '../acceso/identidad';
 import { auditar } from '../auditoria/auditar';
@@ -82,6 +88,19 @@ export class MensualidadesService {
 
   listar() {
     return this.buscar({});
+  }
+
+  /** Whether the vehicle had a pass in force at that moment (RF-22). */
+  cubre(
+    manager: EntityManager,
+    id_vehiculo: string,
+    fecha: Date,
+  ): Promise<boolean> {
+    return manager.existsBy(Mensualidad, {
+      id_vehiculo,
+      fecha_inicio: LessThanOrEqual(fecha),
+      fecha_fin: MoreThan(fecha),
+    });
   }
 
   /** End of the last pass of the vehicle, or null when it never had one. */

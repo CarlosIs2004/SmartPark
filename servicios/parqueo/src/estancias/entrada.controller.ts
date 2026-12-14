@@ -12,13 +12,18 @@ import {
 import { EncargadoActual, EncargadoGuard } from '../acceso/encargado.guard';
 import type { Encargado } from '../acceso/encargado.guard';
 import { CorregirPlacaDto, PlacaProvisionalDto } from './dto/entrada.dto';
+import { ElegirDestinoDto } from './dto/reserva.dto';
 import { EntradaService } from './entrada.service';
+import { ReservasService } from './reservas.service';
 
 /** Entrance screen (P-12) and plate correction (P-04), run by the attendant. */
 @Controller('entrada')
 @UseGuards(EncargadoGuard)
 export class EntradaController {
-  constructor(private readonly entrada: EntradaService) {}
+  constructor(
+    private readonly entrada: EntradaService,
+    private readonly reservas: ReservasService,
+  ) {}
 
   @Get('en-espera')
   enEspera() {
@@ -28,6 +33,16 @@ export class EntradaController {
   @Post(':id/qr')
   emitirQr(@Param('id', ParseUUIDPipe) id: string) {
     return this.entrada.emitirQr(id);
+  }
+
+  @Post(':id/destino')
+  @HttpCode(200)
+  asignarPuesto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ElegirDestinoDto,
+    @EncargadoActual() encargado: Encargado,
+  ) {
+    return this.reservas.elegirDestino(id, dto.id_zona, encargado);
   }
 
   @Post(':id/placa-incorrecta')

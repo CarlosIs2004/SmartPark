@@ -11,9 +11,11 @@ import {
 import { EncargadoActual, EncargadoGuard } from '../acceso/encargado.guard';
 import type { Encargado } from '../acceso/encargado.guard';
 import { PagoDto, SalidaManualDto } from './dto/salida.dto';
+import { ContingenciaDto } from './dto/contingencia.dto';
 import { ResolucionDto } from './dto/novedad.dto';
 import { ConfirmarManualDto } from './dto/ocupacion.dto';
 import { NovedadesService } from './novedades.service';
+import { EntradaService } from './entrada.service';
 import { OcupacionService } from './ocupacion.service';
 import { PagosService } from './pagos.service';
 import { SalidaService } from './salida.service';
@@ -27,11 +29,20 @@ export class EncargadoController {
     private readonly pagos: PagosService,
     private readonly salida: SalidaService,
     private readonly novedades: NovedadesService,
+    private readonly entrada: EntradaService,
   ) {}
 
   @Get('estancias')
   estancias() {
     return this.pagos.estanciasDentro();
+  }
+
+  @Post('contingencia')
+  cargarContingencia(
+    @Body() dto: ContingenciaDto,
+    @EncargadoActual() encargado: Encargado,
+  ) {
+    return this.entrada.cargarContingencia(dto, encargado);
   }
 
   @Post('estancias/:id/liquidacion')

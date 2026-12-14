@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { DataSource, EntityManager, In, IsNull } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, MoreThan } from 'typeorm';
 import { Encargado } from '../acceso/encargado.guard';
 import { auditarEstancia } from '../auditoria/auditar';
 import { MensualidadesService } from '../mensualidades/mensualidades.service';
@@ -53,6 +53,7 @@ export class PagosService {
       pagado: sumar(pagos.filter((p) => p.id_estancia === e.id_estancia)),
       fecha_limite_salida: e.fecha_limite_salida,
       es_mensual: e.es_mensual,
+      es_contingencia: e.es_contingencia,
       mensualidad_hasta: fines[i],
     }));
   }
@@ -155,8 +156,11 @@ export class PagosService {
     estancia: Estancia,
     corte: Date,
   ) {
-    const tarifa = await manager.findOneByOrFail(Tarifa, {
-      vigente_hasta: IsNull(),
+    // The rate in force at the cut: a later change does not alter the amount
+    // the attendant already told the driver.
+    const tarifa = await manager.findOneOrFail(Tarifa, {
+      where: [{ vigente_hasta: IsNull() }, { vigente_hasta: MoreThan(corte) }],
+      order: { vigente_desde: 'ASC' },
     });
     const ingreso = estancia.fecha_hora_ingreso!;
     const fin = await this.mensualidades.finCobertura(manager, estancia);

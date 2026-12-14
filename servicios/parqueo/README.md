@@ -24,6 +24,7 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | PATCH | `/entrada/:id/placa` | Encargado. Corrige la placa: `{ "placa": "DEM-1234" }` |
 | PATCH | `/entrada/:id/provisional` | Encargado. Vehículo sin placa: `{ "descripcion": "Kia Rio rojo" }` |
 | POST | `/entrada/:id/placa-incorrecta` | Encargado. «Esta no es mi placa» desde la pantalla de la entrada |
+| POST | `/entrada/:id/destino` | Encargado. Asigna el puesto a un conductor sin celular: `{ "id_zona": "…" }` |
 | POST | `/entrada/:id/qr` | Encargado. Emite el token que se muestra como QR |
 | POST | `/conductor/sesion` | Conductor. Abre la sesión al escanear el QR |
 | POST | `/conductor/destino` | Conductor. Elige el bloque y recibe el puesto más cercano: `{ "id_zona": "…" }` |
@@ -38,6 +39,9 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | POST | `/encargado/estancias/:id/pagos` | Encargado. Confirma el pago: `{ "monto": 2, "metodo": "EFECTIVO", "referencia": "…" }` (`EFECTIVO`, `TARJETA` o `TRANSFERENCIA`) |
 | POST | `/simulacion/lectura-salida` | Encargado. Simula la cámara de salida: `{ "placa": "DEM-1234" }`. Si todo está en orden, cierra la estancia |
 | POST | `/encargado/estancias/:id/salida` | Encargado. Salida manual: `{ "motivo": "…", "qr_verificado": true, "imagen_verificada": true, "descripcion_verificada": true }` |
+| POST | `/encargado/contingencia` | Encargado. Carga un registro de la planilla: `{ "placa": "DEM-1234", "codigo_puesto": "C-03", "fecha_hora_ingreso": "2026-12-14T08:30:00-05:00" }` |
+| GET | `/configuracion` | Encargado. Tarifa, tiempos y radio de ubicación |
+| PATCH | `/configuracion` | Encargado. Cambia solo los valores enviados: `{ "valor_fraccion": 1.5 }` |
 | GET | `/mensualidades` | Encargado. Mensualidades con su vigencia |
 | POST | `/mensualidades` | Encargado. Registra una para una cuenta verificada: `{ "username": "…", "placa": "DEM-1234", "metodo": "EFECTIVO" }` |
 | GET | `/conductor/novedades` | Conductor. Sus novedades con estado y solución |
@@ -92,6 +96,12 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 - `UBICACION_NO_VALIDADA` antes de confirmar: el puesto no se libera por tiempo. Se cierra sola si el encargado confirma el puesto; si la resuelve sin confirmarlo, el tiempo de reserva empieza de nuevo.
 - Conviene enviar `codigo_puesto`: evita que un doble toque se aplique al puesto nuevo.
 - Con una novedad o alerta abierta, la salida requiere autorización manual (RF-11).
+
+## Configuración y casos sin sistema
+
+- Cada cambio de configuración cierra la tarifa vigente y abre otra; los pagos conservan la suya. Un cobro ya calculado mantiene su valor. El radio se aplica a todos los puestos.
+- **Conductor sin celular (RN-09):** asignar el puesto con `/entrada/:id/destino`, registrar el ingreso y confirmar la ocupación desde el panel. No hace falta el QR.
+- **Contingencia (RN-10):** cada registro crea una estancia con `es_contingencia`, con el puesto ya ocupado, que cobra desde la hora anotada. Enviar la hora con su zona (`-05:00`).
 
 ## Cambios en la base
 

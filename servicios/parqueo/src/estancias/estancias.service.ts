@@ -133,6 +133,7 @@ export class EstanciasService {
       estado: estancia.estado,
       ocupacion: estancia.ocupacion,
       es_mensual: estancia.es_mensual,
+      es_contingencia: estancia.es_contingencia,
       motivo_cierre: estancia.motivo_cierre,
       placa: estancia.vehiculo?.placa ?? null,
       placa_leida: estancia.placa_leida,

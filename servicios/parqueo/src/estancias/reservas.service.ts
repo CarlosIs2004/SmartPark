@@ -26,7 +26,7 @@ export class ReservasService {
   ) {}
 
   /** RF-05: reserves the nearest free spot to the chosen block. */
-  async elegirDestino(id: string, id_zona: string) {
+  async elegirDestino(id: string, id_zona: string, encargado?: Encargado) {
     const cercanos = await this.mapa.puestosPorCercania(id_zona);
     if (!cercanos.length) throw new BadRequestException('Destino no válido');
 
@@ -45,6 +45,15 @@ export class ReservasService {
         id_puesto_asignado: id_puesto,
         fecha_limite_confirmacion: await this.limiteReserva(manager),
       });
+      if (encargado) {
+        // RN-09: the driver has no phone or connection.
+        await auditarEstancia(manager, {
+          accion: 'ASIGNACION_DESDE_PANEL',
+          id_estancia: id,
+          origen: 'ENCARGADO',
+          id_usuario: encargado.id_usuario,
+        });
+      }
       return true;
     });
     // Thrown after the commit: the closed request has to stay closed (RF-06).
@@ -69,14 +78,14 @@ export class ReservasService {
         return false;
       }
       const ahora = new Date();
-      const finMensualidad = await this.mensualidades.finVigencia(
-        manager,
-        estancia.id_vehiculo!,
-      );
       await manager.update(Estancia, id, {
         estado: 'ACTIVA',
         fecha_hora_ingreso: ahora,
-        es_mensual: finMensualidad !== null && finMensualidad > ahora,
+        es_mensual: await this.mensualidades.cubre(
+          manager,
+          estancia.id_vehiculo!,
+          ahora,
+        ),
       });
       await auditarEstancia(manager, {
         accion: 'INGRESO_TALANQUERA',

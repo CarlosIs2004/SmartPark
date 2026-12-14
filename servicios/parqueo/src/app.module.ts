@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfiguracionModule } from './configuracion/configuracion.module';
 import { EstanciasModule } from './estancias/estancias.module';
 import { MapaModule } from './mapa/mapa.module';
 
@@ -25,6 +26,7 @@ import { MapaModule } from './mapa/mapa.module';
     }),
     MapaModule,
     EstanciasModule,
+    ConfiguracionModule,
   ],
   providers: [
     {
