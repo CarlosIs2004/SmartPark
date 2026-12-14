@@ -68,3 +68,4 @@ Tests: `npm test` (Vitest) and `npm run test:e2e` (Playwright, installed Chrome)
 - Browser tests can use a stand-in for Identidad like servicios/parqueo/test/app-de-pruebas.ts. Chrome and Firefox are installed (Playwright channel `chrome`); Playwright WebKit for the Safari check is not.
 - The .env files belong to the user: the agent does not read or create them. taller_cicd is not edited here.
 - Commits: conventional, in English, without AI attribution. Push only when the user asks.
+- L6 User (2026-12-14): "Tenía como plan 3 microservicios." then "sí, confirmo Mapas, actualiza el plan". Mapas will be the third microservice, after the web and the Identidad changes (Documents/Plan_Microservicios.md, section 5). Nothing changes here for now: keep the routes in src/mapa/plano.ts behind `rutaHasta` and `largo`, because Mapas will compute them later, and keep using GET /mapa of Parqueo.

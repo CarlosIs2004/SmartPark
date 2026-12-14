@@ -1,20 +1,24 @@
 # SmartPark: plan de microservicios
 
-Grupo 4 · 13 de diciembre de 2026 · Complementa a `Grupo4_Taller2.1.md`
+Grupo 4 · Actualizado el 14 de diciembre de 2026 · Complementa a `Grupo4_Taller2.1.md`
 
 ## 1. Decisión
 
-El sistema final tendrá **dos microservicios** y un API Gateway. El backend de `taller_cicd` es el primero de ellos.
+El sistema final tendrá **tres microservicios** (Identidad, Parqueo y Mapas), un API Gateway y una aplicación web. El backend de `taller_cicd` es el primero de ellos.
 
 | Pieza | Responsabilidad | Base de datos | Estado |
 | :-- | :-- | :-- | :-- |
 | **API Gateway** | Entrada única; solo enruta | No tiene | Por hacer |
 | **Identidad** | Personas, cuentas, roles, login y código por correo: RF-13, RF-19, RF-24, RNF-03 | `identidad_db` | Base hecha en `taller_cicd`; faltan los ajustes de la sección 4 |
-| **Parqueo** | Los demás RF: ingreso, QR, puestos, mapa, cobro, salida, mensualidades, novedades y simulación | `parqueo_db` | Por hacer |
+| **Parqueo** | Ingreso, QR, estado y reserva de los puestos, ocupación, cobro, salida, mensualidades, novedades y simulación | `parqueo_db` | Servidor hecho en `servicios/parqueo`; faltan las imágenes de entrada y salida y la verificación final |
+| **Mapas** | Plano con zonas y coordenadas, orden de cercanía (RF-05) y rutas (RF-07, RF-14) | `mapas_db` | Por hacer. Hoy el plano y la cercanía son un módulo de Parqueo y las rutas se calculan en `web/` |
+| **Web** | Pantalla de la entrada, aplicación del conductor y panel del encargado | No tiene | En construcción en `web/` |
 
-**Por qué dos:** estancias, puestos y cobro cambian juntos y necesitan una misma transacción. Separarlos obligaría a coordinar fallos entre servicios, un costo alto para dos personas.
+**Por qué este corte:** estancias, estado de los puestos y cobro cambian juntos y necesitan una misma transacción, así que permanecen en Parqueo. El plano no cambia durante una estancia y puede vivir en otro servicio sin coordinar transacciones.
 
-**Mapas** se construye como módulo aislado dentro de Parqueo y puede extraerse como tercer microservicio si el avance lo permite.
+**Costo aceptado:** Mapas agrega una base, un CI y una dependencia de red para asignar puestos. La regla 7 de la sección 2 limita su efecto.
+
+**Orden de trabajo:** web → ajustes de Identidad → Mapas → API Gateway → pruebas de todo el sistema.
 
 Diagramas: `SmartPark_componentes_microservicios.drawio` y `SmartPark_DER_microservicios.drawio`.
 
@@ -25,7 +29,9 @@ Diagramas: `SmartPark_componentes_microservicios.drawio` y `SmartPark_DER_micros
 3. El conductor ocasional usa la sesión QR de Parqueo. Su ingreso y su consulta no dependen de Identidad.
 4. Al registrar una mensualidad, Parqueo comprueba en Identidad que la cuenta esté verificada (RF-21). En la entrada y la salida usa solo la placa y la vigencia guardadas en su base (RF-22).
 5. Cada servicio lleva su propia auditoría (RNF-09).
-6. Los demás módulos de Parqueo usan Mapas a través de su servicio, sin consultar sus coordenadas ni distancias en la base.
+6. Parqueo es el único dueño del estado de cada puesto y de su reserva. Mapas no conoce estados, placas ni estancias.
+7. Parqueo obtiene de Mapas el plano y la cercanía, y conserva en memoria la última copia. Si Mapas deja de responder, sigue asignando puestos con esa copia.
+8. Parqueo y Mapas identifican cada puesto por su código (por ejemplo, `B-12`), porque los `id` se generan por separado en cada base.
 
 ## 3. Roles
 
@@ -57,32 +63,47 @@ Se hacen **después de entregar el Laboratorio 4**, porque sus pruebas usan los 
 
 Ya cumple: código de un solo uso con vencimiento de 10 minutos (RF-19, RNF-10), login con JWT y rutas protegidas por rol.
 
-## 5. Cronograma
+## 5. Extracción de Mapas
+
+Se hace **después de la web y de los ajustes de Identidad**.
+
+| Hoy | Cambio |
+| :-- | :-- |
+| Tablas `zona` y `cercania`, y coordenadas en `puesto`, dentro de `parqueo_db` | Pasan a `mapas_db` como `zona`, `ubicacion_puesto` y `cercania` |
+| `puesto` con estado, radio y coordenadas | En Parqueo conserva código, estado y radio de validación, que es un valor configurable |
+| `estancia.id_zona_destino` con clave foránea | Guarda el `id` de la zona, sin clave foránea |
+| `MapaService` consulta la base de Parqueo | Consulta a Mapas y guarda la copia en memoria |
+| Rutas calculadas en `web/src/mapa/plano.ts` | Las calcula Mapas y la web las dibuja |
+| `GET /mapa` de Parqueo | Se mantiene: une el plano de Mapas con los estados, y la web no cambia |
+
+Se acepta cuando las pruebas actuales de Parqueo siguen pasando, la asignación elige los mismos puestos y Parqueo asigna aunque Mapas se detenga después de cargar el plano.
+
+## 6. Cronograma
 
 | Semana | Carlos | Eduardo | Resultado demostrable |
 | :-- | :-- | :-- | :-- |
 | **S4** · 14–18 dic | Subir el Laboratorio 4. Base de Parqueo, simulación, placa, QR y asignación | Mapa con estados y selección de destino | Ingreso completo con puesto «En reserva» |
 | **S5** · 4–8 ene | Confirmación, liberación a los 5 minutos, cobro y salida. Ajustes de Identidad | Rutas, confirmación, pago y login | Estancia de un conductor ocasional, de ingreso a salida |
-| **S6** · 11–15 ene | Mensualidades, gateway y auditoría | Novedades, pruebas completas y manual | Flujo ocasional y mensual de punta a punta |
+| **S6** · 11–15 ene | Mapas y gateway | Novedades, pruebas completas y manual | Flujo ocasional y mensual de punta a punta |
 
-**Riesgo:** S4 absorbe el trabajo de servidor de H-02 y H-03, que no está en el repositorio. Si el tiempo no alcanza, se recortan primero RF-14 y RF-23, los únicos RF de prioridad media.
+**Riesgo:** S4 absorbe el trabajo de servidor de H-02 y H-03, que no está en el repositorio. Si el tiempo no alcanza, se recorta primero RF-14, de prioridad media. La extracción de Mapas no agrega funciones: si S6 no alcanza, el sistema funciona con Mapas dentro de Parqueo.
 
-## 6. Estructura del repositorio
+## 7. Estructura del repositorio
 
 Después de entregar el Laboratorio 4:
 
 ```text
 servicios/identidad/   (hoy taller_cicd/backend)
 servicios/parqueo/
+servicios/mapas/
 gateway/
 web/
 docker-compose.yml
 ```
 
-Al mover `taller_cicd` hay que actualizar las rutas de `.github/workflows/ci.yml` y agregar los trabajos de Parqueo.
+Al mover `taller_cicd` hay que actualizar las rutas de `.github/workflows/ci.yml` y agregar el CI de Mapas y de la web. El de Parqueo ya existe en `parqueo.yml`.
 
-## 7. Pendientes
+## 8. Pendientes
 
 - Corregir en `Grupo4_Taller2.1.md` el total de requisitos: el alcance llega a RF-23 y el KPI-02 cuenta 23, pero existen 24 (RF-24).
 - Definir cómo obtiene su contraseña el conductor mensual. Propuesta: la define al ingresar el código de verificación.
-- Confirmar si las pantallas y el mapa de Eduardo están en otro repositorio.

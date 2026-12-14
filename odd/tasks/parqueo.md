@@ -22,7 +22,7 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - T7a S8 inline: monthly passes, charge after expiry. status: done (09a71d7, RED 9 failing, then RED 500 on renewal before payment; GREEN 83/83). Risk: item 3 (shared payment and exit rules)
 - T7b S8 inline: driver reports, review, resolution, spot change RN-03, held spot RN-04 and RN-12. status: done (RED 14 failing, GREEN 98/98 four times). Risk: item 4 (concurrency)
 - T8 inline: settings, RN-09 assignment from the panel, RN-10 contingency. status: done (RED 11 failing, GREEN 109/109 four times; without the table lock C04 fails). Risk: item 4 (concurrency)
-- T9 RF-14 walking route; entry and exit images (RF-02, RF-11). status: pending
+- T9 entry and exit images (RF-02, RF-11). status: pending. The RF-14 route left this task: it is in web/ now and goes to Mapas later
 
 ## Log
 - L1 User (2026-12-13): "Crea el tag, pero no vamos a avanzar en esta parte del proyecto porque tengo que ir haciendo con la ingeniera. Vamos con otra parte, con otro microservicio."
@@ -41,3 +41,4 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - L13 Decisions in T7: a pass cannot be renewed while in force (409), so nobody pays the same days twice. The pass is taken at the entry gate; buying it while inside does not cover that stay. Parqueo checks the account with Identidad GET /auth/admin/usuarios, which returns no id_persona, so the pass keeps id_usuario and username. Card and transfer need a reference, as in the prototype; T6 payments now too. A spot reported as taken stays «Ocupado» until the report is solved or the attendant registers the other vehicle there. Solving «no se pudo validar la ubicación» without confirming the spot restarts the reservation time (assumption).
 - L14 User approved T8: "continua" (2026-12-14), for settings, RN-09 and RN-10.
 - L15 Decisions in T8: each settings change closes the rate in force and opens a new one; a charge already calculated keeps the rate of its cut. The radius is one value for all spots, as in the prototype. RN-09 reuses the gate and the manual confirmation instead of doing everything in one click, so the spot is confirmed once the vehicle is there. A contingency record needs a plate; vehicles without one are not covered. An old date is accepted without a limit.
+- L16 User (2026-12-14): "sí, confirmo Mapas, actualiza el plan". Mapas becomes the third microservice (Documents/Plan_Microservicios.md, section 5). The spot state, its reservation and the validation radius stay here; the plan, coordinates and nearest order leave through MapaService.
