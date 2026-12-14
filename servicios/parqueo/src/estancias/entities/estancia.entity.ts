@@ -57,6 +57,8 @@ export class Estancia {
   /** End of the grace period after the last payment (RN-08). */
   @Column({ type: 'timestamptz', nullable: true })
   fecha_limite_salida!: Date | null;
+  /** It came in with a monthly pass in force (RF-22). */
+  @Column({ type: 'boolean', default: false }) es_mensual!: boolean;
   @Column({ type: 'varchar', length: 20 }) estado!: EstadoEstancia;
   @Column({ type: 'varchar', length: 20, default: 'PENDIENTE' })
   ocupacion!: EstadoOcupacion;

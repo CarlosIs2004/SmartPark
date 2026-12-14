@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { Encargado } from '../acceso/encargado.guard';
 import { auditarEstancia } from '../auditoria/auditar';
+import { MensualidadesService } from '../mensualidades/mensualidades.service';
 import { SalidaManualDto } from './dto/salida.dto';
 import { Estancia } from './entities/estancia.entity';
 import { Incidencia } from './entities/incidencia.entity';
@@ -23,6 +24,7 @@ export class SalidaService {
   constructor(
     private readonly db: DataSource,
     private readonly estancias: EstanciasService,
+    private readonly mensualidades: MensualidadesService,
   ) {}
 
   /** RF-11: the exit camera read a plate; the gate opens only if all is right. */
@@ -38,7 +40,7 @@ export class SalidaService {
 
     return this.autorizar(dentro.id_estancia, async (manager, estancia) => {
       const rechazo =
-        faltaPago(estancia) ??
+        (await this.faltaPago(manager, estancia)) ??
         ((await manager.existsBy(Incidencia, {
           id_estancia: estancia.id_estancia,
           estado: 'PENDIENTE',
@@ -67,7 +69,7 @@ export class SalidaService {
         dto.imagen_verificada &&
         dto.descripcion_verificada;
       const rechazo =
-        faltaPago(estancia) ??
+        (await this.faltaPago(manager, estancia)) ??
         (vehiculo.es_provisional && !comprobado
           ? 'COMPROBACIONES_INCOMPLETAS'
           : null);
@@ -102,12 +104,21 @@ export class SalidaService {
     if (rechazo) throw rechazar(rechazo);
     return this.estancias.ver(id);
   }
-}
 
-/** RN-07 and RN-08: nobody leaves without a confirmed payment still in time. */
-function faltaPago(estancia: Estancia): Rechazo | null {
-  if (estancia.estado !== 'PAGADA') return 'PAGO_PENDIENTE';
-  return new Date() > estancia.fecha_limite_salida! ? 'GRACIA_VENCIDA' : null;
+  /**
+   * RN-07 and RN-08: nobody leaves without a confirmed payment still in time,
+   * except under a monthly pass in force (RF-22).
+   */
+  private async faltaPago(
+    manager: EntityManager,
+    estancia: Estancia,
+  ): Promise<Rechazo | null> {
+    const ahora = new Date();
+    const fin = await this.mensualidades.finCobertura(manager, estancia);
+    if (fin && fin > ahora) return null;
+    if (estancia.estado !== 'PAGADA') return 'PAGO_PENDIENTE';
+    return ahora > estancia.fecha_limite_salida! ? 'GRACIA_VENCIDA' : null;
+  }
 }
 
 const rechazar = (codigo: Rechazo) =>

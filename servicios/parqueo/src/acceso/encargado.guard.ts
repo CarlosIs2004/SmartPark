@@ -4,10 +4,10 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
-  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { consultarIdentidad } from './identidad';
 
 export interface Encargado {
   id_usuario: string;
@@ -28,7 +28,11 @@ export class EncargadoGuard implements CanActivate {
     const authorization: string | undefined = peticion.headers.authorization;
     if (!authorization) throw new UnauthorizedException('Sesión no válida');
 
-    const perfil = await this.consultarPerfil(authorization);
+    const perfil = await consultarIdentidad<Encargado>(
+      this.config,
+      '/auth/perfil',
+      authorization,
+    );
     // Identidad still names this role ADMINISTRADOR; see .env.example.
     const rol = this.config.get<string>('ROL_ENCARGADO', 'ENCARGADO');
     if (!perfil.roles?.includes(rol)) {
@@ -36,27 +40,6 @@ export class EncargadoGuard implements CanActivate {
     }
     peticion.encargado = perfil;
     return true;
-  }
-
-  private async consultarPerfil(authorization: string): Promise<Encargado> {
-    const url = this.config.get<string>(
-      'IDENTIDAD_URL',
-      'http://127.0.0.1:3000',
-    );
-    let respuesta: Response;
-    try {
-      respuesta = await fetch(`${url}/auth/perfil`, {
-        headers: { authorization },
-        signal: AbortSignal.timeout(3000),
-      });
-      if (respuesta.ok) return (await respuesta.json()) as Encargado;
-    } catch {
-      throw new ServiceUnavailableException('Identidad no disponible');
-    }
-    if (respuesta.status === 401) {
-      throw new UnauthorizedException('Sesión no válida');
-    }
-    throw new ServiceUnavailableException('Identidad no disponible');
   }
 }
 

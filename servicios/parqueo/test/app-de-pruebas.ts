@@ -7,8 +7,27 @@ import { DataSource } from 'typeorm';
 import { recrearBaseDePruebas } from './base-de-pruebas';
 
 export const ID_ENCARGADO = '11111111-1111-4111-8111-111111111111';
+export const ID_MENSUAL = '22222222-2222-4222-8222-222222222222';
 
-/** Stand-in for Identidad: same contract as its GET /auth/perfil. */
+/** Same fields as GET /auth/admin/usuarios of Identidad. */
+const USUARIOS = [
+  {
+    id_usuario: ID_MENSUAL,
+    username: 'mensual01',
+    correo_verificado: true,
+    nombres: 'Ana',
+    apellidos: 'Paz',
+  },
+  {
+    id_usuario: '33333333-3333-4333-8333-333333333333',
+    username: 'sinverificar',
+    correo_verificado: false,
+    nombres: 'Leo',
+    apellidos: 'Ruiz',
+  },
+];
+
+/** Stand-in for Identidad: same contract as the routes Parqueo calls. */
 function crearIdentidad(): Promise<Server> {
   const perfiles: Record<string, object> = {
     'Bearer encargado': {
@@ -17,16 +36,20 @@ function crearIdentidad(): Promise<Server> {
       roles: ['ENCARGADO'],
     },
     'Bearer mensual': {
-      id_usuario: '22222222-2222-4222-8222-222222222222',
+      id_usuario: ID_MENSUAL,
       username: 'mensual01',
       roles: ['CONDUCTOR_MENSUAL'],
     },
   };
   const servidor = createServer((req, res) => {
     const perfil = perfiles[req.headers.authorization ?? ''];
-    const valido = req.url === '/auth/perfil' && perfil;
-    res.writeHead(valido ? 200 : 401, { 'content-type': 'application/json' });
-    res.end(JSON.stringify(valido ? perfil : { statusCode: 401 }));
+    const cuerpo =
+      perfil &&
+      { '/auth/perfil': perfil, '/auth/admin/usuarios': USUARIOS }[
+        req.url ?? ''
+      ];
+    res.writeHead(cuerpo ? 200 : 401, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(cuerpo ?? { statusCode: 401 }));
   });
   return new Promise((listo) =>
     servidor.listen(0, '127.0.0.1', () => listo(servidor)),
@@ -62,7 +85,7 @@ export class AppDePruebas {
 
   async limpiar() {
     await this.db.query(
-      'TRUNCATE pago, incidencia, confirmacion_ocupacion, ubicacion_temporal, registro_auditoria, sesion_qr, estancia, vehiculo',
+      'TRUNCATE mensualidad, pago, incidencia, confirmacion_ocupacion, ubicacion_temporal, registro_auditoria, sesion_qr, estancia, vehiculo',
     );
     await this.db.query(`UPDATE puesto SET estado = 'DISPONIBLE'`);
   }

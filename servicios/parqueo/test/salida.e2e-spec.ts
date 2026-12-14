@@ -380,6 +380,7 @@ describe('Cobro y salida', () => {
     await pagar(c.id, -1).expect(400);
     await pagar(c.id, 1.001).expect(400);
     await pagar(c.id, 1, { metodo: 'CHEQUE' }).expect(400);
+    await pagar(c.id, 1, { metodo: 'TARJETA' }).expect(400);
     await liquidar('33333333-3333-4333-8333-333333333333').expect(404);
     for (const ruta of ['liquidacion', 'pagos', 'salida']) {
       await t

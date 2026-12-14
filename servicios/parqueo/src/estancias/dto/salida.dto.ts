@@ -1,6 +1,5 @@
 import {
   IsBoolean,
-  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -9,13 +8,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { METODOS_PAGO } from '../entities/pago.entity';
-import type { MetodoPago } from '../entities/pago.entity';
+import { MetodoPagoDto } from './metodo-pago.dto';
 
-export class PagoDto {
+export class PagoDto extends MetodoPagoDto {
   @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(99_999_999) monto!: number;
-  @IsIn(METODOS_PAGO) metodo!: MetodoPago;
-  @IsOptional() @IsString() @MaxLength(50) referencia?: string;
 }
 
 export class SalidaManualDto {

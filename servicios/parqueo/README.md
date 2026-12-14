@@ -36,6 +36,8 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | POST | `/encargado/estancias/:id/pagos` | Encargado. Confirma el pago: `{ "monto": 2, "metodo": "EFECTIVO", "referencia": "…" }` (`EFECTIVO`, `TARJETA` o `TRANSFERENCIA`) |
 | POST | `/simulacion/lectura-salida` | Encargado. Simula la cámara de salida: `{ "placa": "DEM-1234" }`. Si todo está en orden, cierra la estancia |
 | POST | `/encargado/estancias/:id/salida` | Encargado. Salida manual: `{ "motivo": "…", "qr_verificado": true, "imagen_verificada": true, "descripcion_verificada": true }` |
+| GET | `/mensualidades` | Encargado. Mensualidades con su vigencia |
+| POST | `/mensualidades` | Encargado. Registra una para una cuenta verificada: `{ "username": "…", "placa": "DEM-1234", "metodo": "EFECTIVO" }` |
 | GET | `/conductor/estancia` | Conductor. Su estancia |
 | POST | `/conductor/placa-incorrecta` | Conductor. «Esta no es mi placa» desde el celular |
 
@@ -71,6 +73,13 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 - La gracia para salir se cuenta desde la hora de cobro. Si vence, se liquida otra vez desde el ingreso y se cobra la diferencia; aunque sea cero, hay que confirmarla con `monto: 0`.
 - La lectura de salida responde 409 con `codigo`: `PLACA_NO_IDENTIFICADA`, `PAGO_PENDIENTE`, `GRACIA_VENCIDA` o `INCIDENCIA_PENDIENTE`.
 - La salida manual exige motivo y pago vigente. Un vehículo con identificador SP exige además las tres comprobaciones.
+
+## Mensualidades
+
+- Solo para cuentas verificadas: Parqueo lo consulta en `GET /auth/admin/usuarios` de Identidad con el token del encargado.
+- Dura desde el pago hasta el mismo día del mes siguiente. El valor es `valor_mensualidad` de la tarifa vigente. Se puede renovar cuando vence.
+- Si está vigente al ingresar, la estancia queda como `es_mensual` y sale sin cobro. Si vence durante la estancia, se cobra solo el tiempo posterior.
+- Los pagos con `TARJETA` o `TRANSFERENCIA` exigen `referencia`, aquí y en el cobro por estancia.
 
 ## Cambios en la base
 

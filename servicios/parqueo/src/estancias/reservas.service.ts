@@ -9,6 +9,7 @@ import { Encargado } from '../acceso/encargado.guard';
 import { auditarEstancia } from '../auditoria/auditar';
 import { Puesto } from '../mapa/entities/puesto.entity';
 import { MapaService } from '../mapa/mapa.service';
+import { MensualidadesService } from '../mensualidades/mensualidades.service';
 import { bloquearAsignaciones } from './candado-asignacion';
 import { Estancia } from './entities/estancia.entity';
 import { Tarifa } from './entities/tarifa.entity';
@@ -21,6 +22,7 @@ export class ReservasService {
     private readonly db: DataSource,
     private readonly estancias: EstanciasService,
     private readonly mapa: MapaService,
+    private readonly mensualidades: MensualidadesService,
   ) {}
 
   /** RF-05: reserves the nearest free spot to the chosen block. */
@@ -71,9 +73,15 @@ export class ReservasService {
         await this.estancias.cancelar(manager, estancia, 'RESERVA_CANCELADA');
         return false;
       }
+      const ahora = new Date();
+      const finMensualidad = await this.mensualidades.finVigencia(
+        manager,
+        estancia.id_vehiculo!,
+      );
       await manager.update(Estancia, id, {
         estado: 'ACTIVA',
-        fecha_hora_ingreso: new Date(),
+        fecha_hora_ingreso: ahora,
+        es_mensual: finMensualidad !== null && finMensualidad > ahora,
       });
       await auditarEstancia(manager, {
         accion: 'INGRESO_TALANQUERA',

@@ -14,6 +14,7 @@ import { SesionQr } from './entities/sesion-qr.entity';
 import { Vehiculo } from './entities/vehiculo.entity';
 import { EstanciasService } from './estancias.service';
 import { normalizarPlaca } from './placa';
+import { registrarVehiculo } from './vehiculos';
 
 const PLACA_EN_USO = 'La placa ya tiene una estancia en curso';
 
@@ -192,12 +193,7 @@ export class EntradaService {
     manager: EntityManager,
     placa: string,
   ): Promise<string> {
-    const [{ id_vehiculo }] = await manager.query(
-      `INSERT INTO vehiculo (placa) VALUES ($1)
-       ON CONFLICT (placa) DO UPDATE SET placa = EXCLUDED.placa
-       RETURNING id_vehiculo`,
-      [placa],
-    );
+    const id_vehiculo = await registrarVehiculo(manager, placa);
     const sinPuesto = await manager.findOne(Estancia, {
       where: {
         id_vehiculo,

@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, In, IsNull } from 'typeorm';
 import { Encargado } from '../acceso/encargado.guard';
 import { auditarEstancia } from '../auditoria/auditar';
+import { MensualidadesService } from '../mensualidades/mensualidades.service';
 import { calcularCobro, redondear } from './cobro';
 import { PagoDto } from './dto/salida.dto';
 import { Estancia } from './entities/estancia.entity';
@@ -19,6 +20,7 @@ export class PagosService {
   constructor(
     private readonly db: DataSource,
     private readonly estancias: EstanciasService,
+    private readonly mensualidades: MensualidadesService,
   ) {}
 
   /** Vehicles inside, for the payment and exit panels. */
@@ -35,7 +37,10 @@ export class PagosService {
     const pagos = await this.db.getRepository(Pago).findBy({
       id_estancia: In(dentro.map((e) => e.id_estancia)),
     });
-    return dentro.map((e) => ({
+    const fines = await Promise.all(
+      dentro.map((e) => this.mensualidades.finCobertura(this.db.manager, e)),
+    );
+    return dentro.map((e, i) => ({
       id_estancia: e.id_estancia,
       codigo: e.codigo,
       placa: e.vehiculo!.placa,
@@ -47,13 +52,15 @@ export class PagosService {
       fecha_hora_ingreso: e.fecha_hora_ingreso,
       pagado: sumar(pagos.filter((p) => p.id_estancia === e.id_estancia)),
       fecha_limite_salida: e.fecha_limite_salida,
+      es_mensual: e.es_mensual,
+      mensualidad_hasta: fines[i],
     }));
   }
 
   /** RF-09 and RN-08: what is owed now. Stops the time while it is collected. */
   async liquidar(id: string) {
     return this.db.transaction(async (manager) => {
-      const estancia = await this.bloquearDentro(manager, id);
+      const estancia = await this.bloquearPorCobrar(manager, id);
       const ahora = new Date();
       if (
         estancia.estado === 'PAGADA' &&
@@ -82,7 +89,7 @@ export class PagosService {
   /** RF-10: the attendant confirms the exact amount was paid. */
   async confirmar(id: string, dto: PagoDto, encargado: Encargado) {
     await this.db.transaction(async (manager) => {
-      const estancia = await this.bloquearDentro(manager, id);
+      const estancia = await this.bloquearPorCobrar(manager, id);
       const corte = estancia.fecha_hora_corte;
       if (!corte) throw new ConflictException(SIN_LIQUIDACION);
       const { tarifa, minutos, pendiente } = await this.calcular(
@@ -123,15 +130,26 @@ export class PagosService {
     return this.estancias.ver(id);
   }
 
-  private async bloquearDentro(manager: EntityManager, id: string) {
+  /** Locks a stay inside that no monthly pass covers now. */
+  private async bloquearPorCobrar(manager: EntityManager, id: string) {
     const estancia = await this.estancias.bloquear(manager, id);
     if (!['ACTIVA', 'PAGADA'].includes(estancia.estado)) {
       throw new ConflictException('El vehículo no está en el parqueadero');
     }
+    const fin = await this.mensualidades.finCobertura(manager, estancia);
+    if (fin && fin > new Date()) {
+      throw new ConflictException({
+        codigo: 'MENSUALIDAD_VIGENTE',
+        message: 'La mensualidad cubre esta estancia',
+      });
+    }
     return estancia;
   }
 
-  /** Always from the entry time; what was already paid is subtracted (RN-08). */
+  /**
+   * Always from the entry time, or from the end of the monthly pass that covered
+   * it (RN-11). What was already paid is subtracted (RN-08).
+   */
   private async calcular(
     manager: EntityManager,
     estancia: Estancia,
@@ -140,7 +158,10 @@ export class PagosService {
     const tarifa = await manager.findOneByOrFail(Tarifa, {
       vigente_hasta: IsNull(),
     });
-    const cobro = calcularCobro(estancia.fecha_hora_ingreso!, corte, tarifa);
+    const ingreso = estancia.fecha_hora_ingreso!;
+    const fin = await this.mensualidades.finCobertura(manager, estancia);
+    const desde = fin && fin > ingreso ? fin : ingreso;
+    const cobro = calcularCobro(desde, corte, tarifa);
     const pagado = sumar(
       await manager.findBy(Pago, { id_estancia: estancia.id_estancia }),
     );

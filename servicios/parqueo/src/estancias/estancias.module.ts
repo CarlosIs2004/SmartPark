@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { RegistroAuditoria } from '../auditoria/registro-auditoria.entity';
 import { MapaModule } from '../mapa/mapa.module';
+import { MensualidadesModule } from '../mensualidades/mensualidades.module';
 import { ConductorController } from './conductor.controller';
 import { EncargadoController } from './encargado.controller';
 import { EntradaController } from './entrada.controller';
@@ -24,6 +25,7 @@ import { SimulacionController } from './simulacion.controller';
 @Module({
   imports: [
     MapaModule,
+    MensualidadesModule,
     TypeOrmModule.forFeature([
       Estancia,
       Vehiculo,
