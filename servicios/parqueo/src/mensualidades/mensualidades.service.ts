@@ -90,6 +90,11 @@ export class MensualidadesService {
     return this.buscar({});
   }
 
+  /** Passes of one account, for the driver (P-00). */
+  deUsuario(id_usuario: string) {
+    return this.buscar({ id_usuario });
+  }
+
   /** Whether the vehicle had a pass in force at that moment (RF-22). */
   cubre(
     manager: EntityManager,
@@ -124,7 +129,10 @@ export class MensualidadesService {
     return this.finVigencia(manager, estancia.id_vehiculo!);
   }
 
-  private async buscar(where: { id_mensualidad?: string }) {
+  private async buscar(where: {
+    id_mensualidad?: string;
+    id_usuario?: string;
+  }) {
     const mensualidades = await this.db.getRepository(Mensualidad).find({
       where,
       relations: { vehiculo: true },

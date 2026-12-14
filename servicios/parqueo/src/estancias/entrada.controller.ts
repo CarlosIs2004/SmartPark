@@ -25,6 +25,11 @@ export class EntradaController {
     private readonly reservas: ReservasService,
   ) {}
 
+  @Get('actual')
+  actual() {
+    return this.entrada.actual();
+  }
+
   @Get('en-espera')
   enEspera() {
     return this.entrada.enEspera();

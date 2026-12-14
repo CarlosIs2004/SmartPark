@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Not, Repository } from 'typeorm';
+import { RegistroAuditoria } from '../auditoria/registro-auditoria.entity';
 import { Puesto } from '../mapa/entities/puesto.entity';
 import { Estancia, MotivoCierre } from './entities/estancia.entity';
 import { EstadoIncidencia, Incidencia } from './entities/incidencia.entity';
@@ -111,6 +112,28 @@ export class EstanciasService {
       { id_estancia },
       { estado: 'REVOCADA', fecha_revocacion: new Date() },
     );
+  }
+
+  /** Last recorded actions, newest first (RNF-09). */
+  async ultimasAcciones() {
+    const { manager } = this.estancias;
+    const registros = await manager.find(RegistroAuditoria, {
+      order: { fecha_hora: 'DESC' },
+      take: 50,
+    });
+    const afectadas = await this.estancias.findBy({
+      id_estancia: In(registros.map((r) => r.id_afectado)),
+    });
+    const codigos = new Map(afectadas.map((e) => [e.id_estancia, e.codigo]));
+    return registros.map((r) => ({
+      id_registro: r.id_registro,
+      accion: r.accion,
+      detalle: r.detalle,
+      origen: r.origen,
+      id_usuario: r.id_usuario,
+      codigo_estancia: codigos.get(r.id_afectado!) ?? null,
+      fecha_hora: r.fecha_hora,
+    }));
   }
 
   async ver(id: string) {

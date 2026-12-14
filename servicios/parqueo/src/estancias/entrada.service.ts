@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { DataSource, EntityManager, IsNull } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, MoreThan } from 'typeorm';
 import { Encargado } from '../acceso/encargado.guard';
 import { generarTokenQr, resumenToken } from '../acceso/token-qr';
 import { auditarEstancia } from '../auditoria/auditar';
@@ -109,6 +109,31 @@ export class EntradaService {
       return id_estancia;
     });
     return this.estancias.ver(id);
+  }
+
+  /** Vehicle at the entrance: the last request that has not come in yet. */
+  async actual() {
+    const ultima = await this.db.getRepository(Estancia).findOne({
+      where: [
+        { estado: In(['EN_ESPERA', 'SOLICITADA']) },
+        // The driver has to see why the request was closed (RF-06, RN-05).
+        {
+          estado: 'CANCELADA',
+          motivo_cierre: In(['PARQUEADERO_LLENO', 'RESERVA_CANCELADA']),
+          fecha_hora_solicitud: MoreThan(new Date(Date.now() - 30_000)),
+        },
+      ],
+      order: { fecha_hora_solicitud: 'DESC' },
+    });
+    if (!ultima) return { estancia: null, qr: null };
+    const { id_estancia } = ultima;
+    const sesion = await this.db
+      .getRepository(SesionQr)
+      .findOneBy({ id_estancia });
+    return {
+      estancia: await this.estancias.ver(id_estancia),
+      qr: sesion?.estado ?? null,
+    };
   }
 
   /** Requests waiting for the attendant to confirm the plate. */

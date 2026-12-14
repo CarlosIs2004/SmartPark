@@ -20,6 +20,7 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | GET | `/mapa` | Zonas, puestos con su estado y totales por estado. Público, sin datos de conductores |
 | POST | `/simulacion/lectura-entrada` | Encargado. Simula la lectura de la cámara: `{ "placa": "DEM-1234" }` |
 | POST | `/simulacion/talanquera-entrada` | Encargado. Registra el ingreso: `{ "id_estancia": "…" }` |
+| GET | `/entrada/actual` | Encargado. Vehículo en la entrada y estado de su QR, para la pantalla |
 | GET | `/entrada/en-espera` | Encargado. Solicitudes con la placa por corregir |
 | PATCH | `/entrada/:id/placa` | Encargado. Corrige la placa: `{ "placa": "DEM-1234" }` |
 | PATCH | `/entrada/:id/provisional` | Encargado. Vehículo sin placa: `{ "descripcion": "Kia Rio rojo" }` |
@@ -42,6 +43,8 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | POST | `/encargado/contingencia` | Encargado. Carga un registro de la planilla: `{ "placa": "DEM-1234", "codigo_puesto": "C-03", "fecha_hora_ingreso": "2026-12-14T08:30:00-05:00" }` |
 | GET | `/configuracion` | Encargado. Tarifa, tiempos y radio de ubicación |
 | PATCH | `/configuracion` | Encargado. Cambia solo los valores enviados: `{ "valor_fraccion": 1.5 }` |
+| GET | `/encargado/auditoria` | Encargado. Últimas 50 acciones registradas |
+| GET | `/cuenta/mensualidades` | Cualquier cuenta de Identidad. Sus propias mensualidades |
 | GET | `/mensualidades` | Encargado. Mensualidades con su vigencia |
 | POST | `/mensualidades` | Encargado. Registra una para una cuenta verificada: `{ "username": "…", "placa": "DEM-1234", "metodo": "EFECTIVO" }` |
 | GET | `/conductor/novedades` | Conductor. Sus novedades con estado y solución |

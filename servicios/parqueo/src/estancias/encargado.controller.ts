@@ -14,6 +14,7 @@ import { PagoDto, SalidaManualDto } from './dto/salida.dto';
 import { ContingenciaDto } from './dto/contingencia.dto';
 import { ResolucionDto } from './dto/novedad.dto';
 import { ConfirmarManualDto } from './dto/ocupacion.dto';
+import { EstanciasService } from './estancias.service';
 import { NovedadesService } from './novedades.service';
 import { EntradaService } from './entrada.service';
 import { OcupacionService } from './ocupacion.service';
@@ -30,10 +31,16 @@ export class EncargadoController {
     private readonly salida: SalidaService,
     private readonly novedades: NovedadesService,
     private readonly entrada: EntradaService,
+    private readonly estancias: EstanciasService,
   ) {}
 
+  @Get('auditoria')
+  auditoria() {
+    return this.estancias.ultimasAcciones();
+  }
+
   @Get('estancias')
-  estancias() {
+  estanciasDentro() {
     return this.pagos.estanciasDentro();
   }
 
