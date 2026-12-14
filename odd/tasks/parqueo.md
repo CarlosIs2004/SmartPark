@@ -16,7 +16,7 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - T1 S1,S2 inline: project, database, plan seed, GET /mapa. status: done (RED 3 x 404, GREEN 4/4, build and lint ok). Risk: none
 - T2 S3,S7 inline: plate reading, correction, QR session, attendant guard through Identidad, audit of entry events. status: done (RED 15 failing, GREEN 19/19). Risk: item 2 (access guards), covered by E07, E13, E15
 - T3 S4 inline: assignment, gate entry and reservation expiry. status: done (RED 13 failing, GREEN 32/32 five times; without the lock A04 fails). Risk: item 4 (concurrency); independent verification due at feature end
-- T4 inline: CI workflow for servicios/parqueo. status: pending
+- T4 inline: CI workflow for servicios/parqueo. status: done (.github/workflows/parqueo.yml: lint, build and e2e with PostgreSQL 17). Risk: item 5 (CI)
 - T5 S5 inline: occupation, spot change, timeout, alerts, manual confirmation. status: done (RED 20 failing, GREEN 52/52 five times). Risk: item 4 (concurrency); independent verification due at feature end
 - T6 S6 inline: payment, grace period, exit reading, manual exit. status: done (RED 21 failing, GREEN 73/73 four times; without the row lock S06 fails). Risk: item 4 (concurrency) and 2 (exit authorization); independent verification due at feature end
 - T7a S8 inline: monthly passes, charge after expiry. status: done (09a71d7, RED 9 failing, then RED 500 on renewal before payment; GREEN 83/83). Risk: item 3 (shared payment and exit rules)
