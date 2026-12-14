@@ -15,7 +15,10 @@ export type EstadoEstancia =
 export type EstadoOcupacion = 'PENDIENTE' | 'CONFIRMADA' | 'NO_CONFIRMADA';
 
 export type MotivoCierre =
-  'PARQUEADERO_LLENO' | 'RESERVA_CANCELADA' | 'REEMPLAZADA';
+  | 'PARQUEADERO_LLENO'
+  | 'RESERVA_CANCELADA'
+  | 'REEMPLAZADA'
+  | 'SALIDA_REGISTRADA';
 
 @Entity('estancia')
 export class Estancia {
@@ -48,6 +51,12 @@ export class Estancia {
   fecha_hora_ingreso!: Date | null;
   @Column({ type: 'timestamptz', nullable: true })
   fecha_hora_salida!: Date | null;
+  /** Time the fee is calculated to, while the attendant collects it. */
+  @Column({ type: 'timestamptz', nullable: true })
+  fecha_hora_corte!: Date | null;
+  /** End of the grace period after the last payment (RN-08). */
+  @Column({ type: 'timestamptz', nullable: true })
+  fecha_limite_salida!: Date | null;
   @Column({ type: 'varchar', length: 20 }) estado!: EstadoEstancia;
   @Column({ type: 'varchar', length: 20, default: 'PENDIENTE' })
   ocupacion!: EstadoOcupacion;

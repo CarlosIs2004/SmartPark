@@ -5,6 +5,7 @@ import { LecturaPlacaDto } from './dto/entrada.dto';
 import { TalanqueraDto } from './dto/reserva.dto';
 import { EntradaService } from './entrada.service';
 import { ReservasService } from './reservas.service';
+import { SalidaService } from './salida.service';
 
 /** RF-20: events that a real camera or gate would send. */
 @Controller('simulacion')
@@ -13,6 +14,7 @@ export class SimulacionController {
   constructor(
     private readonly entrada: EntradaService,
     private readonly reservas: ReservasService,
+    private readonly salida: SalidaService,
   ) {}
 
   @Post('lectura-entrada')
@@ -30,5 +32,14 @@ export class SimulacionController {
     @EncargadoActual() encargado: Encargado,
   ) {
     return this.reservas.registrarIngreso(dto.id_estancia, encargado);
+  }
+
+  @Post('lectura-salida')
+  @HttpCode(200)
+  leerPlacaSalida(
+    @Body() dto: LecturaPlacaDto,
+    @EncargadoActual() encargado: Encargado,
+  ) {
+    return this.salida.registrarLectura(dto.placa, encargado);
   }
 }

@@ -9,13 +9,16 @@ import { EntradaService } from './entrada.service';
 import { ConfirmacionOcupacion } from './entities/confirmacion-ocupacion.entity';
 import { Estancia } from './entities/estancia.entity';
 import { Incidencia } from './entities/incidencia.entity';
+import { Pago } from './entities/pago.entity';
 import { SesionQr } from './entities/sesion-qr.entity';
 import { Tarifa } from './entities/tarifa.entity';
 import { UbicacionTemporal } from './entities/ubicacion-temporal.entity';
 import { Vehiculo } from './entities/vehiculo.entity';
 import { EstanciasService } from './estancias.service';
 import { OcupacionService } from './ocupacion.service';
+import { PagosService } from './pagos.service';
 import { ReservasService } from './reservas.service';
+import { SalidaService } from './salida.service';
 import { SimulacionController } from './simulacion.controller';
 
 @Module({
@@ -30,6 +33,7 @@ import { SimulacionController } from './simulacion.controller';
       ConfirmacionOcupacion,
       Incidencia,
       UbicacionTemporal,
+      Pago,
     ]),
   ],
   controllers: [
@@ -43,6 +47,8 @@ import { SimulacionController } from './simulacion.controller';
     EntradaService,
     ReservasService,
     OcupacionService,
+    PagosService,
+    SalidaService,
   ],
 })
 export class EstanciasModule {}

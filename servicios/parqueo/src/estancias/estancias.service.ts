@@ -3,7 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Puesto } from '../mapa/entities/puesto.entity';
 import { Estancia, MotivoCierre } from './entities/estancia.entity';
+import { Incidencia } from './entities/incidencia.entity';
 import { SesionQr } from './entities/sesion-qr.entity';
+import { UbicacionTemporal } from './entities/ubicacion-temporal.entity';
 
 /** Operations on a stay shared by the entrance, the driver and the timers. */
 @Injectable()
@@ -23,9 +25,10 @@ export class EstanciasService {
     return estancia;
   }
 
-  /** Spot the stay holds now: none once the reservation time ran out. */
+  /** Spot the stay holds now: none if it was never confirmed or it is closed. */
   puestoRetenido(estancia: Estancia): string | null {
-    if (estancia.ocupacion === 'NO_CONFIRMADA') return null;
+    if (estancia.ocupacion === 'NO_CONFIRMADA' || estancia.estado === 'CERRADA')
+      return null;
     return estancia.id_puesto_ocupado ?? estancia.id_puesto_asignado;
   }
 
@@ -44,9 +47,36 @@ export class EstanciasService {
         estado: 'DISPONIBLE',
       });
     }
+    await this.revocarAcceso(manager, estancia.id_estancia);
+  }
+
+  /** RF-12: ends the stay, frees the spot it holds and revokes the QR. */
+  async cerrar(manager: EntityManager, estancia: Estancia): Promise<void> {
+    const { id_estancia } = estancia;
+    const ahora = new Date();
+    await manager.update(Estancia, id_estancia, {
+      estado: 'CERRADA',
+      motivo_cierre: 'SALIDA_REGISTRADA',
+      fecha_hora_salida: ahora,
+    });
+    const id_puesto = this.puestoRetenido(estancia);
+    if (id_puesto) {
+      await manager.update(Puesto, id_puesto, { estado: 'DISPONIBLE' });
+    }
+    await manager.delete(UbicacionTemporal, id_estancia);
+    // Nothing is left to check at the spot once the vehicle is gone.
+    await manager.update(
+      Incidencia,
+      { id_estancia, estado: 'PENDIENTE' },
+      { estado: 'RESUELTA', fecha_resolucion: ahora },
+    );
+    await this.revocarAcceso(manager, id_estancia);
+  }
+
+  private async revocarAcceso(manager: EntityManager, id_estancia: string) {
     await manager.update(
       SesionQr,
-      { id_estancia: estancia.id_estancia },
+      { id_estancia },
       { estado: 'REVOCADA', fecha_revocacion: new Date() },
     );
   }
@@ -83,6 +113,8 @@ export class EstanciasService {
       fecha_hora_solicitud: estancia.fecha_hora_solicitud,
       fecha_limite_confirmacion: estancia.fecha_limite_confirmacion,
       fecha_hora_ingreso: estancia.fecha_hora_ingreso,
+      fecha_limite_salida: estancia.fecha_limite_salida,
+      fecha_hora_salida: estancia.fecha_hora_salida,
     };
   }
 }

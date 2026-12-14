@@ -62,7 +62,7 @@ export class AppDePruebas {
 
   async limpiar() {
     await this.db.query(
-      'TRUNCATE incidencia, confirmacion_ocupacion, ubicacion_temporal, registro_auditoria, sesion_qr, estancia, vehiculo',
+      'TRUNCATE pago, incidencia, confirmacion_ocupacion, ubicacion_temporal, registro_auditoria, sesion_qr, estancia, vehiculo',
     );
     await this.db.query(`UPDATE puesto SET estado = 'DISPONIBLE'`);
   }

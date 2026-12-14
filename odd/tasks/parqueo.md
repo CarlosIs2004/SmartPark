@@ -18,7 +18,7 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - T3 S4 inline: assignment, gate entry and reservation expiry. status: done (RED 13 failing, GREEN 32/32 five times; without the lock A04 fails). Risk: item 4 (concurrency); independent verification due at feature end
 - T4 inline: CI workflow for servicios/parqueo. status: pending
 - T5 S5 inline: occupation, spot change, timeout, alerts, manual confirmation. status: done (RED 20 failing, GREEN 52/52 five times). Risk: item 4 (concurrency); independent verification due at feature end
-- T6 S6 inline: payment and exit. status: pending
+- T6 S6 inline: payment, grace period, exit reading, manual exit. status: done (RED 21 failing, GREEN 73/73 four times; without the row lock S06 fails). Risk: item 4 (concurrency) and 2 (exit authorization); independent verification due at feature end
 - T7 S8: passes, incidents, audit. status: pending
 
 ## Log
@@ -32,3 +32,5 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - L8 User approved T5: "Vamos entonces con la confirmación de la ocupación. Enfoquémonos solo en eso." then "si".
 - L9a Race tests open the connection pool first; without that they passed even with the lock removed. With it, removing the lock makes A03, A04 or O10 fail.
 - L9 Decisions in T5: «ubicación no confirmada» is estancia.ocupacion, so the stay remains ACTIVA and can still be paid. Alerts use the DER table incidencia. Assumption: a signal gap up to 20 s keeps the still minute (RN-12 gives no number). Left for RF-23: the driver's «no se pudo validar la ubicación» report, which holds the spot past the time limit (RN-04, RN-12).
+- L10 User approved T6: "continua" (2026-12-14), after the push of desarrollo at ae3b73d (CI 49303766006 success).
+- L11 Decisions in T6: the liquidation freezes the charge time, like «detener tiempo» in the prototype, and the 15 minutes count from it. A zero difference after the grace period still has to be confirmed (monto 0). A pending incident blocks the automatic exit (RF-11) and the attendant uses the manual one. An unknown plate at the exit answers 409 PLACA_NO_IDENTIFICADA to the panel that sent the reading; no stored alert, because there is no stay to attach it to. The DER column Pago.estado is left out: only confirmed payments are stored. Comparing the entry and exit images is a check the attendant ticks; image upload does not exist yet.

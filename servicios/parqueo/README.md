@@ -31,6 +31,11 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | POST | `/conductor/ocupacion` | Conductor. «Estacioné aquí». Con `{ "codigo_puesto": "B-13" }` confirma en otro puesto |
 | GET | `/encargado/incidencias` | Encargado. Alertas pendientes con placa y puesto |
 | POST | `/encargado/estancias/:id/ocupacion` | Encargado. Registra el puesto real: `{ "codigo_puesto": "B-13" }` |
+| GET | `/encargado/estancias` | Encargado. Vehículos dentro, con lo pagado y la hora límite de salida |
+| POST | `/encargado/estancias/:id/liquidacion` | Encargado. Calcula el cobro y detiene el tiempo en ese momento |
+| POST | `/encargado/estancias/:id/pagos` | Encargado. Confirma el pago: `{ "monto": 2, "metodo": "EFECTIVO", "referencia": "…" }` (`EFECTIVO`, `TARJETA` o `TRANSFERENCIA`) |
+| POST | `/simulacion/lectura-salida` | Encargado. Simula la cámara de salida: `{ "placa": "DEM-1234" }`. Si todo está en orden, cierra la estancia |
+| POST | `/encargado/estancias/:id/salida` | Encargado. Salida manual: `{ "motivo": "…", "qr_verificado": true, "imagen_verificada": true, "descripcion_verificada": true }` |
 | GET | `/conductor/estancia` | Conductor. Su estancia |
 | POST | `/conductor/placa-incorrecta` | Conductor. «Esta no es mi placa» desde el celular |
 
@@ -47,7 +52,7 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 
 - El orden de cercanía de cada bloque está en la tabla `cercania`, tomado del prototipo.
 - La reserva dura `minutos_reserva` de la tarifa vigente (5 por defecto). Si el vehículo no ingresa, se cancela y el puesto vuelve a «Disponible».
-- Si el acceso del conductor terminó, la respuesta 401 trae `codigo`: `PARQUEADERO_LLENO` o `RESERVA_CANCELADA`.
+- Si el acceso del conductor terminó, la respuesta 401 trae `codigo`: `PARQUEADERO_LLENO`, `RESERVA_CANCELADA` o `SALIDA_REGISTRADA`.
 
 ## Confirmación de ocupación
 
@@ -57,6 +62,15 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 - Para confirmar en otro puesto, la app envía su `codigo_puesto` en ambas rutas.
 - No se guarda el recorrido: solo la última posición y un punto de referencia, que se borran al confirmar o al vencer el tiempo.
 - Si el tiempo de reserva vence sin confirmación, el puesto se libera, `ocupacion` queda en `NO_CONFIRMADA` y se crea una incidencia para el encargado.
+
+## Cobro y salida
+
+- Total = ⌈(hora de cobro − hora de ingreso) / `minutos_fraccion`⌉ × `valor_fraccion`, con mínimo de una fracción.
+- La liquidación fija la hora de cobro, para que el valor no cambie mientras se cobra. Vale durante `minutos_gracia` (15 por defecto); después hay que liquidar de nuevo.
+- El monto debe coincidir con `pendiente`. Si no, el pago no se registra.
+- La gracia para salir se cuenta desde la hora de cobro. Si vence, se liquida otra vez desde el ingreso y se cobra la diferencia; aunque sea cero, hay que confirmarla con `monto: 0`.
+- La lectura de salida responde 409 con `codigo`: `PLACA_NO_IDENTIFICADA`, `PAGO_PENDIENTE`, `GRACIA_VENCIDA` o `INCIDENCIA_PENDIENTE`.
+- La salida manual exige motivo y pago vigente. Un vehículo con identificador SP exige además las tres comprobaciones.
 
 ## Cambios en la base
 
