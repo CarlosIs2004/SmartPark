@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { mensajeDe } from '../api/cliente';
+import { ErrorApi, mensajeDe } from '../api/cliente';
 import { apiConductor } from '../api/parqueo';
 import { acceso } from './acceso';
 import { Mensaje } from './Movil';
@@ -24,7 +24,15 @@ export function AbrirQr() {
         acceso.guardar(token);
         void ir('/estancia', { replace: true });
       })
-      .catch((e) => vigente && setError(mensajeDe(e)));
+      .catch(
+        (e) =>
+          vigente &&
+          setError(
+            e instanceof ErrorApi && e.estado === 401
+              ? 'Este código ya no es válido o ya se usó.'
+              : mensajeDe(e),
+          ),
+      );
     return () => {
       vigente = false;
     };

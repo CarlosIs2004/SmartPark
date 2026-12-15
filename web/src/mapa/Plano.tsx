@@ -6,7 +6,7 @@ import {
   CARRILES,
   UNIDADES_POR_METRO,
   type Punto,
-} from './plano';
+} from './geometria';
 
 interface Props {
   mapa: Mapa;

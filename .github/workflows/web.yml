@@ -1,0 +1,96 @@
+name: CI - Web
+
+on:
+  push:
+    branches: [desarrollo, pruebas, main]
+  pull_request:
+    branches: [pruebas, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web con Parqueo real
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: parqueo
+          POSTGRES_PASSWORD: ci_solo_pruebas_2026
+          POSTGRES_DB: parqueo_db
+        ports:
+          - 5436:5432
+        options: >-
+          --health-cmd "pg_isready -U parqueo -d parqueo_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway CI-only values; never reuse them outside this job.
+      PGPASSWORD: ci_solo_pruebas_2026
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5436"
+      DB_USER: parqueo
+      DB_PASSWORD: ci_solo_pruebas_2026
+      DB_NAME: parqueo_db
+      PORT: "3001"
+      IDENTIDAD_URL: http://127.0.0.1:3000
+      ROL_ENCARGADO: ENCARGADO
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: |
+            web/package-lock.json
+            servicios/parqueo/package-lock.json
+
+      - name: Crear el plano en parqueo_db
+        working-directory: servicios/parqueo/database
+        run: |
+          for archivo in $(ls 0*.sql | grep -v 00_test); do
+            psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5436 -U parqueo -d parqueo_db -f "$archivo"
+          done
+
+      - name: Instalar dependencias de la web
+        working-directory: web
+        run: npm ci
+
+      - name: Revisar, compilar y pruebas unitarias
+        working-directory: web
+        run: |
+          npm run lint
+          npm run build
+          npm test
+
+      - name: Levantar Parqueo
+        working-directory: servicios/parqueo
+        run: |
+          npm ci
+          npm run build
+          nohup node dist/main > parqueo.log 2>&1 &
+          npx --yes wait-on --timeout 60000 http-get://127.0.0.1:3001/mapa
+
+      # Identidad is replaced by e2e/identidad-simulada.mjs, started by Playwright.
+      - name: Pruebas en el navegador
+        working-directory: web
+        env:
+          CI: "true"
+        run: npm run test:e2e
+
+      - name: Guardar evidencia si falla
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: web-evidencia
+          path: |
+            web/test-results/
+            servicios/parqueo/parqueo.log

@@ -74,10 +74,11 @@ export function useDelEncargado<T>(
   return useConsulta(consultar, cadaMs, (e) => e.estado === 401 && salir());
 }
 
-export function useAccionEncargado() {
+export function useAccionEncargado(alFallar?: (error: unknown) => void) {
   const { salir } = useEncargado();
   return useAccion((e) => {
     if (e instanceof ErrorApi && e.estado === 401) salir();
+    else alFallar?.(e);
   });
 }
 
