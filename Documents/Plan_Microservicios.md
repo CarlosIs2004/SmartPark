@@ -11,14 +11,14 @@ El sistema final tendrá **tres microservicios** (Identidad, Parqueo y Mapas), u
 | **API Gateway** | Entrada única; solo enruta | No tiene | Por hacer |
 | **Identidad** | Personas, cuentas, roles, login y código por correo: RF-13, RF-19, RF-24, RNF-03 | `identidad_db` | Base hecha en `taller_cicd`; faltan los ajustes de la sección 4 |
 | **Parqueo** | Ingreso, QR, estado y reserva de los puestos, ocupación, cobro, salida, mensualidades, novedades y simulación | `parqueo_db` | Servidor hecho en `servicios/parqueo`; faltan las imágenes de entrada y salida y la verificación final |
-| **Mapas** | Plano con zonas y coordenadas, orden de cercanía (RF-05) y rutas (RF-07, RF-14) | `mapas_db` | Por hacer. Hoy el plano y la cercanía son un módulo de Parqueo y las rutas se calculan en `web/` |
+| **Mapas** | Plano con zonas y coordenadas, orden de cercanía (RF-05) y rutas (RF-07, RF-14) | `mapas_db` | En construcción en `servicios/mapas`: ya entrega el plano (`GET /plano`). Falta que Parqueo lo consuma y calcular las rutas |
 | **Web** | Pantalla de la entrada, aplicación del conductor y panel del encargado | No tiene | En construcción en `web/` |
 
 **Por qué este corte:** estancias, estado de los puestos y cobro cambian juntos y necesitan una misma transacción, así que permanecen en Parqueo. El plano no cambia durante una estancia y puede vivir en otro servicio sin coordinar transacciones.
 
 **Costo aceptado:** Mapas agrega una base, un CI y una dependencia de red para asignar puestos. La regla 7 de la sección 2 limita su efecto.
 
-**Orden de trabajo:** web → ajustes de Identidad → Mapas → API Gateway → pruebas de todo el sistema.
+**Orden de trabajo:** Mapas → imágenes de Parqueo (T9) → web → API Gateway → pruebas de todo el sistema. Los ajustes de Identidad avanzan en clase, en paralelo (decisión del 15 de diciembre).
 
 Diagramas: `SmartPark_componentes_microservicios.drawio` y `SmartPark_DER_microservicios.drawio`.
 
@@ -65,7 +65,7 @@ Ya cumple: código de un solo uso con vencimiento de 10 minutos (RF-19, RNF-10),
 
 ## 5. Extracción de Mapas
 
-Se hace **después de la web y de los ajustes de Identidad**.
+Se hace **antes de retomar la web** (decisión del 15 de diciembre). Avance en `odd/tasks/mapas.md`.
 
 | Hoy | Cambio |
 | :-- | :-- |
