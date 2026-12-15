@@ -1,0 +1,63 @@
+name: CI - Mapas
+
+on:
+  push:
+    branches: [desarrollo, pruebas, main]
+  pull_request:
+    branches: [pruebas, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mapas:
+    name: Mapas con PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: servicios/mapas
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: mapas
+          POSTGRES_PASSWORD: ci_solo_pruebas_2026
+          POSTGRES_DB: mapas_test
+        ports:
+          - 5437:5432
+        options: >-
+          --health-cmd "pg_isready -U mapas -d mapas_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Throwaway CI-only values; never reuse them outside this job.
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5437"
+      DB_USER: mapas
+      DB_PASSWORD: ci_solo_pruebas_2026
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v6
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: "servicios/mapas/package-lock.json"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Revisar el codigo
+        run: npm run lint
+
+      - name: Compilar
+        run: npm run build
+
+      # The tests rebuild mapas_test from the SQL files in database/.
+      - name: Pruebas de integracion HTTP
+        run: npm run test:e2e

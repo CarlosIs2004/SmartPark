@@ -11,7 +11,7 @@ El sistema final tendrá **tres microservicios** (Identidad, Parqueo y Mapas), u
 | **API Gateway** | Entrada única; solo enruta | No tiene | Por hacer |
 | **Identidad** | Personas, cuentas, roles, login y código por correo: RF-13, RF-19, RF-24, RNF-03 | `identidad_db` | Base hecha en `taller_cicd`; faltan los ajustes de la sección 4 |
 | **Parqueo** | Ingreso, QR, estado y reserva de los puestos, ocupación, cobro, salida, mensualidades, novedades y simulación | `parqueo_db` | Servidor hecho en `servicios/parqueo`; faltan las imágenes de entrada y salida y la verificación final |
-| **Mapas** | Plano con zonas y coordenadas, orden de cercanía (RF-05) y rutas (RF-07, RF-14) | `mapas_db` | En construcción en `servicios/mapas`: ya entrega el plano (`GET /plano`). Falta que Parqueo lo consuma y calcular las rutas |
+| **Mapas** | Plano con zonas y coordenadas, orden de cercanía (RF-05) y rutas (RF-07, RF-14) | `mapas_db` | En construcción en `servicios/mapas`: ya entrega el plano (`GET /plano`) y las rutas (`GET /rutas/:codigo`), con su CI. Falta que Parqueo lo consuma |
 | **Web** | Pantalla de la entrada, aplicación del conductor y panel del encargado | No tiene | En construcción en `web/` |
 
 **Por qué este corte:** estancias, estado de los puestos y cobro cambian juntos y necesitan una misma transacción, así que permanecen en Parqueo. El plano no cambia durante una estancia y puede vivir en otro servicio sin coordinar transacciones.
@@ -101,7 +101,7 @@ web/
 docker-compose.yml
 ```
 
-Al mover `taller_cicd` hay que actualizar las rutas de `.github/workflows/ci.yml` y agregar el CI de Mapas y de la web. El de Parqueo ya existe en `parqueo.yml`.
+Al mover `taller_cicd` hay que actualizar las rutas de `.github/workflows/ci.yml` y agregar el CI de la web. Los de Parqueo y Mapas ya existen en `parqueo.yml` y `mapas.yml`.
 
 ## 8. Pendientes
 
