@@ -1,7 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PlanoModule } from './plano/plano.module';
+import { RutasModule } from './rutas/rutas.module';
 
 @Module({
   imports: [
@@ -20,6 +22,13 @@ import { PlanoModule } from './plano/plano.module';
       }),
     }),
     PlanoModule,
+    RutasModule,
+  ],
+  providers: [
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({ whitelist: true, transform: true }),
+    },
   ],
 })
 export class AppModule {}

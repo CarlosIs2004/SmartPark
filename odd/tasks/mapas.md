@@ -12,7 +12,7 @@ Tests: `npm run test:e2e` in servicios/mapas (PostgreSQL mapas_test, port 5437) 
 
 ## Tasks
 - M1 S1,S2 inline: servicios/mapas project, database, seed, GET /plano with e2e tests, README. status: done (RED 5 failing, GREEN 5/5, lint and build ok). Risk: none. .env.example not written: the safety policy blocks .env* paths, the user creates it (DB_HOST=127.0.0.1, DB_PORT=5437, DB_USER=mapas, DB_PASSWORD, DB_NAME=mapas_db, PORT=3002)
-- M2 S3 inline: route endpoint in Mapas, ported from web/src/mapa/plano.ts with its cases. status: pending
+- M2 S3 inline: route endpoint in Mapas, ported from web/src/mapa/plano.ts with its cases. status: done (RED 4 failing, GREEN 9/9, lint and build ok). GET /rutas/:codigo?x=&y= in metres; web keeps its copy until resumed. Risk: none
 - M3 S4,S5 inline: Parqueo reads the plan from Mapas with an in-memory copy; drop zona, cercania and spot coordinates from parqueo_db; Mapas test double in Parqueo tests; test that assignment keeps working after Mapas stops. status: pending
 - M4 S6 inline: .github/workflows/mapas.yml; update Plan_Microservicios.md state. status: pending
 - Then: Parqueo T9 (odd/tasks/parqueo.md), then web (odd/tasks/web.md).

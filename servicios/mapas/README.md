@@ -1,6 +1,6 @@
 # Mapas
 
-Microservicio de SmartPark para el plano del parqueadero: zonas, ubicación de cada puesto y orden de cercanía por destino (RF-05). Tiene su propia base, `mapas_db`. No conoce estados de puestos, placas ni estancias: eso es de Parqueo.
+Microservicio de SmartPark para el plano del parqueadero: zonas, ubicación de cada puesto y orden de cercanía por destino (RF-05) y rutas hasta cada puesto (RF-07, RF-14). Tiene su propia base, `mapas_db`. No conoce estados de puestos, placas ni estancias: eso es de Parqueo.
 
 Parqueo y Mapas identifican cada puesto por su código (por ejemplo, `B-12`), porque los `id` se generan por separado en cada base.
 
@@ -20,6 +20,7 @@ La primera vez, Docker crea `mapas_db` con el plano (4 zonas y 18 puestos) y la 
 | Método | Ruta | Descripción |
 | :-- | :-- | :-- |
 | GET | `/plano` | Zonas activas, ubicación de los 18 puestos y `cercania`: para cada zona destino, los códigos de puesto del más cercano al más lejano. Público |
+| GET | `/rutas/:codigo` | Ruta por los carriles hasta el lado abierto del puesto (RF-07, RF-14), en metros, con `largo_m`. Sin `?x=&y=` parte de la entrada. 404 si el puesto no existe. Público |
 
 ## Cambios en la base
 
