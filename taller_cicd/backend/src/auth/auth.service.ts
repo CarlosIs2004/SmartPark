@@ -13,6 +13,9 @@ import { LoginDto } from './dto/login.dto';
 import { CodigoService } from './codigo.service';
 import { MailService } from './mail.service';
 
+// Access token lifetime: sign option and login response share this value.
+export const JWT_EXPIRES_IN = '30m';
+
 // Hash of a random value nobody knows; only used to equalize login timing.
 const HASH_FICTICIO = '$2b$12$3S1hET6Qe39V86hBDnqi6OGXZVDxdGysuahdj4E6A0O0BMW8PJn5q';
 
@@ -150,7 +153,7 @@ export class AuthService {
     const access_token = await this.jwt.signAsync({
       sub: usuario.id_usuario, username: usuario.username,
     });
-    return { access_token };
+    return { access_token, token_type: 'Bearer', expires_in: JWT_EXPIRES_IN };
   }
 
   async listarUsuarios() {

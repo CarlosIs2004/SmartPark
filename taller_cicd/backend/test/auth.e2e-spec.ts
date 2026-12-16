@@ -97,6 +97,12 @@ describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
       .send({ username, password }).expect(201);
     accessToken = res.body.access_token;
     expect(accessToken.split('.')).toHaveLength(3);
+    expect(res.body.token_type).toBe('Bearer');
+    expect(res.body.expires_in).toBe('30m');
+    const payload = JSON.parse(
+      Buffer.from(accessToken.split('.')[1], 'base64url').toString(),
+    ) as { iat: number; exp: number };
+    expect(payload.exp - payload.iat).toBe(30 * 60);
   });
 
   it('I07 sin token HTTP 401 y lector sin rol admin HTTP 403', async () => {

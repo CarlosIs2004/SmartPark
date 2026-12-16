@@ -9,7 +9,7 @@ import { Usuario } from './entities/usuario.entity';
 import { UsuarioRol } from '../rol/entities/usuario-rol.entity';
 import { VerificacionUsuario } from './entities/verificacion-usuario.entity';
 import { AuthController } from './auth.controller';
-import { AuthService } from './auth.service';
+import { AuthService, JWT_EXPIRES_IN } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 import { CodigoService } from './codigo.service';
 import { MailService } from './mail.service';
@@ -24,7 +24,7 @@ import { RolesGuard } from './roles.guard';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1h' },
+        signOptions: { expiresIn: JWT_EXPIRES_IN },
       }),
     }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
