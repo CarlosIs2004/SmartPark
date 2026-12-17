@@ -1,8 +1,8 @@
-# SmartPark backend: Identidad, Parqueo, their databases and the simulated
-# mail service. With .env next to this file (copy .env.example):
+# SmartPark complete: Identidad, Parqueo, their databases, the simulated mail
+# service and the web. With .env next to this file (copy .env.example):
 #   docker compose up -d --build                  # build from this checkout
 #   docker compose pull && docker compose up -d   # images published by CD
-# Identidad: http://localhost:3000 · Parqueo: http://localhost:3001
+# Web: http://localhost:8080 · Identidad: :3000 · Parqueo: :3001
 # Mail inbox (verification codes): http://localhost:8025
 name: smartpark
 
@@ -88,6 +88,18 @@ services:
       db-parqueo:
         condition: service_healthy
       identidad:
+        condition: service_healthy
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:-carlosis2004}/smartpark-web:${SMARTPARK_VERSION:-latest}
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      identidad:
+        condition: service_healthy
+      parqueo:
         condition: service_healthy
 
 volumes:
