@@ -1,10 +1,8 @@
 name: CI - Web
 
+# Called by pipeline.yml (CI/CD SmartPark); it can also be run by hand.
 on:
-  push:
-    branches: [desarrollo, pruebas, main]
-  pull_request:
-    branches: [pruebas, main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -37,7 +35,6 @@ jobs:
       DB_USER: parqueo
       DB_PASSWORD: ci_solo_pruebas_2026
       DB_NAME: parqueo_db
-      PORT: "3001"
       IDENTIDAD_URL: http://127.0.0.1:3000
       ROL_ENCARGADO: ENCARGADO
     steps:
@@ -73,6 +70,9 @@ jobs:
 
       - name: Levantar Parqueo
         working-directory: servicios/parqueo
+        # Only Parqueo gets PORT: the Identidad stand-in reads it too (3000 by default).
+        env:
+          PORT: "3001"
         run: |
           npm ci
           npm run build

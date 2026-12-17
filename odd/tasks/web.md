@@ -21,7 +21,7 @@ Tests: `npm test` (Vitest) and `npm run test:e2e` (Playwright, installed Chrome)
 - W4 S4,S5 inline: driver app. status: done, checked in Chrome
 - W5 S6 inline: attendant panel in src/panel/. status: done (general, placas, pagos, salidas, mensuales, simulación, configuración)
 - W6 S7 inline: monthly driver account, route /cuenta. status: done (src/cuenta/Cuenta.tsx)
-- W7 S8 inline: end-to-end tests in the browser (web/e2e, playwright.config.ts) and CI (.github/workflows/web.yml). status: done (4/4 in Chrome against real Parqueo + e2e/identidad-simulada.mjs). Safari for iOS not checked: Playwright WebKit is not installed
+- W7 S8 inline: end-to-end tests in the browser (web/e2e, playwright.config.ts) and CI (.github/workflows/web.yml). status: done (4/4 in Chrome against real Parqueo + e2e/identidad-simulada.mjs). Safari for iOS not checked: Playwright WebKit is not installed. Since branch pruebas-frontend, web.yml is called by pipeline.yml and @sistema tests run against the whole stack
 
 ## Log
 - L1 User request, verbatim (2026-12-14): "Crea el plan ODD para hacer en front  completo y crea"

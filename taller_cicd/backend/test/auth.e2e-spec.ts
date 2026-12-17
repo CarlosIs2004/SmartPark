@@ -168,4 +168,16 @@ describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
       .set('Authorization', `Bearer ${accessToken}`).expect(200);
     expect(JSON.stringify(res.body)).not.toMatch(/password_hash|codigo_hash/);
   });
+
+  it('I14 perfil atiende las consultas de otro servicio sin límite por dirección', async () => {
+    // Parqueo checks every attendant request here, always from its own address;
+    // the panel makes about 100 a minute. 70 in a row must all be answered.
+    const estados: number[] = [];
+    for (let i = 0; i < 70; i++) {
+      const res = await request(app.getHttpServer()).get('/auth/perfil')
+        .set('Authorization', `Bearer ${accessToken}`);
+      estados.push(res.status);
+    }
+    expect(estados.filter((estado) => estado !== 200)).toEqual([]);
+  });
 });

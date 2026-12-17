@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { RegistroDto } from './dto/registro.dto';
 import { VerificarDto } from './dto/verificar.dto';
@@ -29,7 +29,11 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   login(@Body() dto: LoginDto) { return this.service.login(dto); }
 
+  // Parqueo asks here on every attendant request, always from its own address,
+  // so the per-address limit (60 a minute) cut off the whole panel. The route
+  // needs a valid JWT; the limits that stop password guessing stay above.
   @Get('perfil')
+  @SkipThrottle()
   @UseGuards(AuthGuard('jwt'))
   perfil(@Req() req: { user: unknown }) { return req.user; }
 

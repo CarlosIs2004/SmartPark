@@ -1,10 +1,8 @@
 name: CI - Parqueo
 
+# Called by pipeline.yml (CI/CD SmartPark); it can also be run by hand.
 on:
-  push:
-    branches: [desarrollo, pruebas, main]
-  pull_request:
-    branches: [pruebas, main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
