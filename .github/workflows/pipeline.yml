@@ -1,0 +1,223 @@
+name: CI/CD SmartPark
+
+# CI: every push and every pull request into desarrollo, pruebas or main runs
+#     the tests of the services that changed, then the whole backend together.
+# CD: a push to main publishes the images to GitHub Packages (ghcr.io);
+#     a tag v1.2.3 publishes them with that version and creates a release.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+    branches: [desarrollo, pruebas, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the old run.
+concurrency:
+  group: pipeline-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/main' }}
+
+jobs:
+  cambios:
+    name: Detectar cambios
+    runs-on: ubuntu-latest
+    outputs:
+      identidad: ${{ steps.filtro.outputs.identidad }}
+      parqueo: ${{ steps.filtro.outputs.parqueo }}
+      sistema: ${{ steps.filtro.outputs.sistema }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Comparar con la base
+        id: filtro
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES: ${{ github.event.before }}
+        run: |
+          base=""
+          if [ "$EVENTO" = "pull_request" ]; then
+            base="$BASE_PR"
+          elif [ "$EVENTO" = "push" ] && [ "$GITHUB_REF_TYPE" = "branch" ] \
+               && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            base="$ANTES"
+          fi
+          # Tags, main, manual runs, new branches: test everything.
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            cambios="*"
+          else
+            cambios="$(git diff --name-only "$base" "$GITHUB_SHA")"
+          fi
+          printf 'Archivos cambiados:\n%s\n' "$cambios"
+          marcar() {
+            if [ "$cambios" = "*" ] || grep -qE "$2" <<< "$cambios"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          marcar identidad '^(taller_cicd/|\.github/workflows/(ci|pipeline)\.yml$)'
+          marcar parqueo '^(servicios/parqueo/|\.github/workflows/(parqueo|pipeline)\.yml$)'
+          marcar sistema '^(taller_cicd/|servicios/|despliegue/|docker-compose\.yml$|\.github/workflows/)'
+
+  identidad:
+    name: Identidad
+    needs: cambios
+    if: needs.cambios.outputs.identidad == 'true'
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  parqueo:
+    name: Parqueo
+    needs: cambios
+    if: needs.cambios.outputs.parqueo == 'true'
+    uses: ./.github/workflows/parqueo.yml
+
+  sistema:
+    name: Sistema completo (docker compose)
+    needs: [cambios, identidad, parqueo]
+    if: >-
+      !cancelled() && !contains(needs.*.result, 'failure')
+      && needs.cambios.outputs.sistema == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Throwaway CI-only values; never reuse them outside this job.
+      IDENTIDAD_DB_PASSWORD: ci_solo_pruebas_2026
+      PARQUEO_DB_PASSWORD: ci_solo_pruebas_2026
+      JWT_SECRET: solo_ci_clave_jwt_de_prueba_larga_y_no_secreta_2026
+      OTP_PEPPER: solo_ci_pepper_de_prueba_largo_y_no_secreto_2026
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Construir las imágenes y levantar el sistema
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Prueba de sistema (Identidad + Parqueo por HTTP)
+        run: node despliegue/prueba-sistema.mjs
+
+      - name: Guardar los registros si falla
+        if: failure()
+        run: docker compose logs --no-color > sistema.log
+
+      - name: Subir los registros si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sistema-logs
+          path: sistema.log
+
+      - name: Apagar el sistema
+        if: always()
+        run: docker compose down -v
+
+  publicar:
+    name: Publicar imagen ${{ matrix.servicio }}
+    needs: sistema
+    if: >-
+      github.event_name == 'push' && needs.sistema.result == 'success'
+      && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - servicio: identidad
+            contexto: taller_cicd/backend
+          - servicio: parqueo
+            contexto: servicios/parqueo
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Nombre del registro en minúsculas
+        id: registro
+        run: echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Etiquetas de la imagen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.registro.outputs.owner }}/smartpark-${{ matrix.servicio }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexto }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.servicio }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.servicio }}
+
+  release:
+    name: Crear la versión en GitHub
+    needs: publicar
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Paquete de despliegue
+        run: |
+          paquete="smartpark-${GITHUB_REF_NAME}.tar.gz"
+          tar czf "$paquete" docker-compose.yml .env.example despliegue \
+            taller_cicd/database servicios/parqueo/database
+          echo "PAQUETE=$paquete" >> "$GITHUB_ENV"
+
+      - name: Publicar la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cat > notas.md <<EOF
+          Imágenes en ghcr.io con la etiqueta \`${version}\`.
+          Para ejecutar esta versión: descomprima ${PAQUETE}, copie .env.example a .env,
+          complete sus valores y ejecute:
+
+              SMARTPARK_VERSION=${version} docker compose pull
+              SMARTPARK_VERSION=${version} docker compose up -d
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$PAQUETE" \
+            --title "SmartPark $GITHUB_REF_NAME" --notes-file notas.md --generate-notes
+
+  # The one check to require in the branch protection rules.
+  resultado:
+    name: Resultado del CI
+    needs: [cambios, identidad, parqueo, sistema]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar los trabajos
+        env:
+          RESULTADOS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "Resultados: $RESULTADOS"
+          if grep -qE '"(failure|cancelled)"' <<< "$RESULTADOS"; then
+            echo "::error::Al menos un trabajo del CI falló o se canceló."
+            exit 1
+          fi
