@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { LectorCamara } from '../camara/LectorCamara';
 import { Campo } from '../comun/Piezas';
 import {
   useAccionEncargado,
@@ -51,6 +52,10 @@ export function Simulacion() {
               </Link>{' '}
               para ver el resultado.
             </p>
+            <LectorCamara
+              etiqueta="cámara de entrada"
+              onPlaca={setPlacaEntrada}
+            />
             <form
               className="formulario"
               onSubmit={(e) => {
@@ -113,6 +118,10 @@ export function Simulacion() {
             )}
           </Tarjeta>
           <Tarjeta titulo="Cámara de salida">
+            <LectorCamara
+              etiqueta="cámara de salida"
+              onPlaca={setPlacaSalida}
+            />
             <form
               className="formulario"
               onSubmit={(e) => {

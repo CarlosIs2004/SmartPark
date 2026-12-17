@@ -8,7 +8,8 @@ RUN npm ci
 COPY index.html tsconfig.json vite.config.ts ./
 COPY public ./public
 COPY src ./src
-RUN npx vite build
+COPY scripts ./scripts
+RUN node scripts/copiar-ocr.mjs && npx vite build
 
 FROM nginx:1.29-alpine
 # The nginx image runs envsubst on /etc/nginx/templates/*.template at start.
