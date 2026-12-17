@@ -1,7 +1,7 @@
 name: CI/CD SmartPark
 
 # CI: every push and every pull request into desarrollo, pruebas or main runs
-#     the tests of the services that changed, then the whole backend together.
+#     the tests of the parts that changed, then the whole system together.
 # CD: a push to main publishes the images to GitHub Packages (ghcr.io);
 #     a tag v1.2.3 publishes them with that version and creates a release.
 on:
@@ -27,6 +27,7 @@ jobs:
     outputs:
       identidad: ${{ steps.filtro.outputs.identidad }}
       parqueo: ${{ steps.filtro.outputs.parqueo }}
+      web: ${{ steps.filtro.outputs.web }}
       sistema: ${{ steps.filtro.outputs.sistema }}
     steps:
       - uses: actions/checkout@v6
@@ -63,7 +64,9 @@ jobs:
           }
           marcar identidad '^(taller_cicd/|\.github/workflows/(ci|pipeline)\.yml$)'
           marcar parqueo '^(servicios/parqueo/|\.github/workflows/(parqueo|pipeline)\.yml$)'
-          marcar sistema '^(taller_cicd/|servicios/|despliegue/|docker-compose\.yml$|\.github/workflows/)'
+          # The web tests run on the real Parqueo: a change there runs them too.
+          marcar web '^(web/|servicios/parqueo/|\.github/workflows/(web|pipeline)\.yml$)'
+          marcar sistema '^(taller_cicd/|servicios/|web/|despliegue/|docker-compose\.yml$|\.github/workflows/)'
 
   identidad:
     name: Identidad
@@ -78,9 +81,15 @@ jobs:
     if: needs.cambios.outputs.parqueo == 'true'
     uses: ./.github/workflows/parqueo.yml
 
+  web:
+    name: Web
+    needs: cambios
+    if: needs.cambios.outputs.web == 'true'
+    uses: ./.github/workflows/web.yml
+
   sistema:
     name: Sistema completo (docker compose)
-    needs: [cambios, identidad, parqueo]
+    needs: [cambios, identidad, parqueo, web]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure')
       && needs.cambios.outputs.sistema == 'true'
@@ -104,6 +113,27 @@ jobs:
 
       - name: Prueba de sistema (Identidad + Parqueo por HTTP)
         run: node despliegue/prueba-sistema.mjs
+
+      - name: Instalar la web para Playwright
+        working-directory: web
+        run: npm ci
+
+      # The web image (nginx) in front of the real services; Chrome is on the runner.
+      - name: Prueba de sistema en el navegador (@sistema)
+        working-directory: web
+        env:
+          CI: "true"
+          E2E_BASE_URL: http://127.0.0.1:8080
+        run: npx playwright test
+
+      - name: Subir el reporte de Playwright si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sistema-playwright
+          path: |
+            web/playwright-report/
+            web/test-results/
 
       - name: Guardar los registros si falla
         if: failure()
@@ -137,6 +167,8 @@ jobs:
             contexto: taller_cicd/backend
           - servicio: parqueo
             contexto: servicios/parqueo
+          - servicio: web
+            contexto: web
     steps:
       - uses: actions/checkout@v6
 
@@ -208,7 +240,7 @@ jobs:
   # The one check to require in the branch protection rules.
   resultado:
     name: Resultado del CI
-    needs: [cambios, identidad, parqueo, sistema]
+    needs: [cambios, identidad, parqueo, web, sistema]
     if: always()
     runs-on: ubuntu-latest
     steps:
