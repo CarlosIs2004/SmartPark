@@ -1,7 +1,13 @@
 name: CI - Backend Persona
 
-# Called by pipeline.yml (CI/CD SmartPark); it can also be run by hand.
+# Called by pipeline.yml (CI/CD SmartPark). It also runs on its own because the
+# protection of main requires the checks validar-backend and
+# integracion-postgresql by these job names.
 on:
+  push:
+    branches: [desarrollo, pruebas, main]
+  pull_request:
+    branches: [pruebas, main]
   workflow_call:
   workflow_dispatch:
 
