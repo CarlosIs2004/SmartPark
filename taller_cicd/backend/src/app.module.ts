@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
 import { PersonaModule } from './persona/persona.module';
 import { RolModule } from './rol/rol.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -21,9 +22,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
        type: 'postgres',
        host: config.get<string>('DB_HOST', 'localhost'),
        port: config.get<number>('DB_PORT', 5434),
-       username: config.get<string>('POSTGRES_USER'),
-       password: config.get<string>('POSTGRES_PASSWORD'),
-       database: config.get<string>('POSTGRES_DB'),
+       // A non-empty DB_* overrides POSTGRES_* so tests can target biblioteca_test.
+       username: config.get<string>('DB_USER') || config.get<string>('POSTGRES_USER'),
+       password: config.get<string>('DB_PASSWORD') || config.get<string>('POSTGRES_PASSWORD'),
+       database: config.get<string>('DB_NAME') || config.get<string>('POSTGRES_DB'),
        autoLoadEntities: true,
        synchronize: false,
 
@@ -40,6 +42,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     PersonaModule,
     RolModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

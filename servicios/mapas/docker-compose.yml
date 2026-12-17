@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: smartpark-mapas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "127.0.0.1:${DB_PORT}:5432"
+    volumes:
+      - mapas_pgdata:/var/lib/postgresql/data
+      # Runs only when the volume is empty, in file name order.
+      - ./database:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  mapas_pgdata:

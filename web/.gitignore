@@ -1,0 +1,8 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.local
+# Copied from node_modules by scripts/copiar-ocr.mjs
+public/ocr/
+*.traineddata

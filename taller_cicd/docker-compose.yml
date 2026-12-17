@@ -13,5 +13,14 @@ services:
       - biblioteca_pgdata:/var/lib/postgresql/data
       - ./database:/docker-entrypoint-initdb.d:ro 
 
+  # Lab 04: local SMTP sink for verification codes; mail never leaves the machine.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: biblioteca-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025" # web UI
+      - "127.0.0.1:1025:1025" # SMTP used by NestJS
+
 volumes:
   biblioteca_pgdata:

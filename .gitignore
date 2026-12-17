@@ -1,2 +1,5 @@
 # Local tooling cache
 .atl/
+
+# Local secrets for docker compose
+.env
