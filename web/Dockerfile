@@ -12,7 +12,8 @@ RUN npx vite build
 
 FROM nginx:1.29-alpine
 # The nginx image runs envsubst on /etc/nginx/templates/*.template at start.
-ENV IDENTIDAD_URL=http://identidad:3000 PARQUEO_URL=http://parqueo:3001
+ENV IDENTIDAD_URL=http://identidad:3000 PARQUEO_URL=http://parqueo:3001 \
+    MAPAS_URL=http://mapas:3002
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=compilar /app/dist /usr/share/nginx/html
 EXPOSE 80

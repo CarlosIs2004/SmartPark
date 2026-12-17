@@ -27,6 +27,7 @@ jobs:
     outputs:
       identidad: ${{ steps.filtro.outputs.identidad }}
       parqueo: ${{ steps.filtro.outputs.parqueo }}
+      mapas: ${{ steps.filtro.outputs.mapas }}
       web: ${{ steps.filtro.outputs.web }}
       sistema: ${{ steps.filtro.outputs.sistema }}
     steps:
@@ -64,6 +65,7 @@ jobs:
           }
           marcar identidad '^(taller_cicd/|\.github/workflows/(ci|pipeline)\.yml$)'
           marcar parqueo '^(servicios/parqueo/|\.github/workflows/(parqueo|pipeline)\.yml$)'
+          marcar mapas '^(servicios/mapas/|\.github/workflows/(mapas|pipeline)\.yml$)'
           # The web tests run on the real Parqueo: a change there runs them too.
           marcar web '^(web/|servicios/parqueo/|\.github/workflows/(web|pipeline)\.yml$)'
           marcar sistema '^(taller_cicd/|servicios/|web/|despliegue/|docker-compose\.yml$|\.github/workflows/)'
@@ -81,6 +83,12 @@ jobs:
     if: needs.cambios.outputs.parqueo == 'true'
     uses: ./.github/workflows/parqueo.yml
 
+  mapas:
+    name: Mapas
+    needs: cambios
+    if: needs.cambios.outputs.mapas == 'true'
+    uses: ./.github/workflows/mapas.yml
+
   web:
     name: Web
     needs: cambios
@@ -89,7 +97,7 @@ jobs:
 
   sistema:
     name: Sistema completo (docker compose)
-    needs: [cambios, identidad, parqueo, web]
+    needs: [cambios, identidad, parqueo, mapas, web]
     if: >-
       !cancelled() && !contains(needs.*.result, 'failure')
       && needs.cambios.outputs.sistema == 'true'
@@ -99,6 +107,7 @@ jobs:
       # Throwaway CI-only values; never reuse them outside this job.
       IDENTIDAD_DB_PASSWORD: ci_solo_pruebas_2026
       PARQUEO_DB_PASSWORD: ci_solo_pruebas_2026
+      MAPAS_DB_PASSWORD: ci_solo_pruebas_2026
       JWT_SECRET: solo_ci_clave_jwt_de_prueba_larga_y_no_secreta_2026
       OTP_PEPPER: solo_ci_pepper_de_prueba_largo_y_no_secreto_2026
     steps:
@@ -111,7 +120,7 @@ jobs:
       - name: Construir las imágenes y levantar el sistema
         run: docker compose up -d --build --wait --wait-timeout 300
 
-      - name: Prueba de sistema (Identidad + Parqueo por HTTP)
+      - name: Prueba de sistema (Identidad + Parqueo + Mapas por HTTP)
         run: node despliegue/prueba-sistema.mjs
 
       - name: Instalar la web para Playwright
@@ -167,6 +176,8 @@ jobs:
             contexto: taller_cicd/backend
           - servicio: parqueo
             contexto: servicios/parqueo
+          - servicio: mapas
+            contexto: servicios/mapas
           - servicio: web
             contexto: web
     steps:
@@ -218,7 +229,7 @@ jobs:
         run: |
           paquete="smartpark-${GITHUB_REF_NAME}.tar.gz"
           tar czf "$paquete" docker-compose.yml .env.example despliegue \
-            taller_cicd/database servicios/parqueo/database
+            taller_cicd/database servicios/parqueo/database servicios/mapas/database
           echo "PAQUETE=$paquete" >> "$GITHUB_ENV"
 
       - name: Publicar la versión
@@ -240,7 +251,7 @@ jobs:
   # The one check to require in the branch protection rules.
   resultado:
     name: Resultado del CI
-    needs: [cambios, identidad, parqueo, web, sistema]
+    needs: [cambios, identidad, parqueo, mapas, web, sistema]
     if: always()
     runs-on: ubuntu-latest
     steps:

@@ -1,13 +1,14 @@
-// System test of the backend: Identidad and Parqueo running together, as
-// docker compose starts them, talking to each other over HTTP.
+// System test of the backend: the three microservices (Identidad, Parqueo,
+// Mapas) running together, as docker compose starts them, over HTTP.
 // node despliegue/prueba-sistema.mjs
-// IDENTIDAD_URL (http://127.0.0.1:3000) and PARQUEO_URL (http://127.0.0.1:3001).
+// IDENTIDAD_URL (:3000), PARQUEO_URL (:3001) and MAPAS_URL (:3002) on 127.0.0.1.
 // Uses the demo accounts of despliegue/identidad/90_cuentas_demo.sql.
 // Each service has its own detailed tests; this one checks the contract
 // between them and one complete stay, the way the demo will run it.
 
 const IDENTIDAD = process.env.IDENTIDAD_URL ?? 'http://127.0.0.1:3000';
 const PARQUEO = process.env.PARQUEO_URL ?? 'http://127.0.0.1:3001';
+const MAPAS = process.env.MAPAS_URL ?? 'http://127.0.0.1:3002';
 const CLAVE = 'smartpark1';
 const placa = `SIS-${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -91,11 +92,27 @@ const conductor = (ruta, opciones = {}) => pedir(PARQUEO, `/conductor${ruta}`, {
 comprobar('RNF-04 otro token no ve la estancia (CP-06)', (await pedir(PARQUEO, '/conductor/estancia', { token: 'ajeno' })).estado === 401);
 exigir('El conductor abre la sesión con el QR', (await conductor('/sesion', { metodo: 'POST' })).estado < 300);
 
+// Microservice 3: Mapas owns the plan and the nearest order (RF-05, RF-15).
+// Its ids are its own: zones match by name and spots by code.
+const plano = await pedir(MAPAS, '/plano');
+exigir('Mapas: plano con 18 puestos y 3 destinos', plano.estado === 200 && plano.datos.puestos.length === 18 && plano.datos.zonas.filter((z) => z.es_destino).length === 3);
+comprobar('Mapas: el plano no expone estados ni datos de conductores', !/estado|placa|estancia/.test(JSON.stringify(plano.datos)));
 const mapa = (await pedir(PARQUEO, '/mapa')).datos;
+comprobar(
+  'Parqueo arma su mapa con la geometría de Mapas',
+  plano.datos.puestos.every((p) => mapa.puestos.some((q) => q.codigo === p.codigo && q.coord_x === p.coord_x)),
+);
 const destino = mapa.zonas.find((z) => z.es_destino);
+const zonaMapas = plano.datos.zonas.find((z) => z.nombre === destino.nombre);
+const orden = plano.datos.cercania[zonaMapas.id_zona];
+const libres = new Set(mapa.puestos.filter((p) => p.estado === 'DISPONIBLE').map((p) => p.codigo));
+const esperado = orden.find((codigo) => libres.has(codigo));
+const ruta = await pedir(MAPAS, `/rutas/${esperado}`);
+comprobar('RF-07 Mapas traza la ruta desde la entrada', ruta.estado === 200 && ruta.datos.puntos.length > 1, `${ruta.datos?.largo_m} m`);
 const asignada = await conductor('/destino', { metodo: 'POST', cuerpo: { id_zona: destino.id_zona } });
 const puesto = asignada.datos?.puesto?.codigo;
 exigir('RF-05 puesto asignado al elegir destino', asignada.estado < 300 && puesto, `${destino.nombre} → ${puesto}`);
+comprobar('RF-05 es el primer puesto libre en el orden de cercanía de Mapas', puesto === esperado, `esperado ${esperado}`);
 const estadoPuesto = async () =>
   (await pedir(PARQUEO, '/mapa')).datos.puestos.find((p) => p.codigo === puesto)?.estado;
 comprobar('RF-05 el puesto queda «En reserva»', (await estadoPuesto()) === 'EN_RESERVA');

@@ -17,6 +17,10 @@ const proxy = {
     process.env.PARQUEO_URL ?? 'http://127.0.0.1:3001',
     '/api/parqueo',
   ),
+  '/api/mapas': servicio(
+    process.env.MAPAS_URL ?? 'http://127.0.0.1:3002',
+    '/api/mapas',
+  ),
 };
 
 export default defineConfig({

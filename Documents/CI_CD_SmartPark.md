@@ -8,14 +8,15 @@ Grupo 4 · diciembre de 2026 · Archivo principal: `.github/workflows/pipeline.y
 | :-- | :-- | :-- | :-- |
 | Detectar cambios | Siempre | Compara con la rama base y decide qué servicios probar | — |
 | Identidad (`ci.yml`) | Cambió `taller_cicd/` | Unitarias con cobertura de Persona y Rol, integración con PostgreSQL, autenticación por HTTP (Lab 04) | El pull request no se puede fusionar |
-| Parqueo (`parqueo.yml`) | Cambió `servicios/parqueo/` | Lint, compilación y 93 pruebas HTTP con PostgreSQL (CP-01 a CP-15) | El pull request no se puede fusionar |
+| Parqueo (`parqueo.yml`) | Cambió `servicios/parqueo/` | Lint, compilación y 119 pruebas HTTP con PostgreSQL (CP-01 a CP-15 y el contrato con Mapas) | El pull request no se puede fusionar |
+| Mapas (`mapas.yml`) | Cambió `servicios/mapas/` | Lint, compilación y 9 pruebas HTTP con PostgreSQL (plano y rutas) | El pull request no se puede fusionar |
 | Web (`web.yml`) | Cambió `web/` o Parqueo | Lint, compilación, unitarias (Vitest) y 4 flujos en Chrome contra el Parqueo real (Playwright) | El pull request no se puede fusionar |
 | Sistema completo | Cambió algún servicio, la web, `despliegue/` o `docker-compose.yml` | Construye las imágenes, levanta todo con `docker compose` y ejecuta `despliegue/prueba-sistema.mjs` (HTTP) y `web/e2e/sistema.spec.ts` (navegador, a través de nginx) | Sube los registros y el reporte de Playwright como artefactos |
 | Publicar (CD) | Push a `main` o etiqueta `v*` | Publica las imágenes en GitHub Packages (`ghcr.io`) | No se publica nada |
 | Versión (CD) | Etiqueta `v*` | Crea la versión en GitHub con el paquete de despliegue | — |
 | Resultado del CI | Siempre | Un solo check que resume todos los anteriores | Bloquea la fusión |
 
-La prueba de sistema no repite las pruebas de cada servicio: comprueba el contrato entre ellos con los servicios reales. La versión de navegador usa la imagen de la web (nginx), que enruta `/api/identidad` y `/api/parqueo`, y las cuentas reales de Identidad. Parqueo acepta los tokens de Identidad (RNF-03), una estancia completa llega de la placa a la salida (RF-01 a RF-12, CP-03, CP-05, CP-06) y una mensualidad se registra para una cuenta verificada en Identidad (RF-21).
+La prueba de sistema no repite las pruebas de cada servicio: comprueba el contrato entre ellos con los servicios reales. La versión de navegador usa la imagen de la web (nginx), que enruta `/api/identidad`, `/api/parqueo` y `/api/mapas`, y las cuentas reales de Identidad. Parqueo acepta los tokens de Identidad (RNF-03), el puesto asignado es el primero libre en el orden de cercanía que da Mapas (RF-05), una estancia completa llega de la placa a la salida (RF-01 a RF-12, CP-03, CP-05, CP-06) y una mensualidad se registra para una cuenta verificada en Identidad (RF-21).
 
 ## 2. Flujo de ramas
 
@@ -49,6 +50,7 @@ node despliegue/prueba-sistema.mjs
 | Web | http://localhost:8080 |
 | Identidad | http://localhost:3000 |
 | Parqueo | http://localhost:3001 |
+| Mapas | http://localhost:3002 |
 | Bandeja de correo simulada (códigos de verificación) | http://localhost:8025 |
 
 Cuentas de demostración, ficticias (RE-07): `encargado01` y `mensual01`, con la clave `smartpark1`.

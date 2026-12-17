@@ -1,8 +1,8 @@
-# SmartPark complete: Identidad, Parqueo, their databases, the simulated mail
-# service and the web. With .env next to this file (copy .env.example):
+# SmartPark complete: three microservices (Identidad, Parqueo, Mapas), their
+# databases, the simulated mail service and the web. With .env next to this file (copy .env.example):
 #   docker compose up -d --build                  # build from this checkout
 #   docker compose pull && docker compose up -d   # images published by CD
-# Web: http://localhost:8080 · Identidad: :3000 · Parqueo: :3001
+# Web: http://localhost:8080 · Identidad: :3000 · Parqueo: :3001 · Mapas: :3002
 # Mail inbox (verification codes): http://localhost:8025
 name: smartpark
 
@@ -40,6 +40,22 @@ services:
       interval: 5s
       retries: 20
 
+  db-mapas:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mapas
+      POSTGRES_PASSWORD: ${MAPAS_DB_PASSWORD:?Defina MAPAS_DB_PASSWORD en .env}
+      POSTGRES_DB: mapas_db
+    volumes:
+      - mapas_datos:/var/lib/postgresql/data
+      - ./servicios/mapas/database/01_plano.sql:/docker-entrypoint-initdb.d/01_plano.sql:ro
+      - ./servicios/mapas/database/02_datos_plano.sql:/docker-entrypoint-initdb.d/02_datos_plano.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mapas -d mapas_db"]
+      interval: 5s
+      retries: 20
+
   # Simulated mail service (RF-19): catches the verification codes.
   correo:
     image: axllent/mailpit:latest
@@ -69,6 +85,22 @@ services:
       correo:
         condition: service_started
 
+  mapas:
+    image: ghcr.io/${GHCR_OWNER:-carlosis2004}/smartpark-mapas:${SMARTPARK_VERSION:-latest}
+    build: ./servicios/mapas
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3002:3002"
+    environment:
+      DB_HOST: db-mapas
+      DB_PORT: "5432"
+      DB_USER: mapas
+      DB_PASSWORD: ${MAPAS_DB_PASSWORD}
+      DB_NAME: mapas_db
+    depends_on:
+      db-mapas:
+        condition: service_healthy
+
   parqueo:
     image: ghcr.io/${GHCR_OWNER:-carlosis2004}/smartpark-parqueo:${SMARTPARK_VERSION:-latest}
     build: ./servicios/parqueo
@@ -82,12 +114,15 @@ services:
       DB_PASSWORD: ${PARQUEO_DB_PASSWORD}
       DB_NAME: parqueo_db
       IDENTIDAD_URL: http://identidad:3000
+      MAPAS_URL: http://mapas:3002
       # Identidad still calls the attendant ADMINISTRADOR (Plan_Microservicios §4).
       ROL_ENCARGADO: ${ROL_ENCARGADO:-ADMINISTRADOR}
     depends_on:
       db-parqueo:
         condition: service_healthy
       identidad:
+        condition: service_healthy
+      mapas:
         condition: service_healthy
 
   web:
@@ -101,7 +136,10 @@ services:
         condition: service_healthy
       parqueo:
         condition: service_healthy
+      mapas:
+        condition: service_healthy
 
 volumes:
   identidad_datos:
   parqueo_datos:
+  mapas_datos:
