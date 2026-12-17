@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Campo, Nota } from '../comun/Piezas';
 import { aHora, cuentaRegresiva } from '../comun/formato';
 import { useAhora } from '../comun/hooks';
-import { largo, mover, rutaHasta, type Punto } from '../mapa/plano';
+import { largo, mover, rutaHasta, type Punto } from '../mapa/geometria';
 import { Plano } from '../mapa/Plano';
 import { Flechas } from './Flechas';
 import type { PropsEstancia } from './PaginaEstancia';

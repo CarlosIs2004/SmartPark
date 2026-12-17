@@ -16,12 +16,12 @@ Tests: `npm test` (Vitest) and `npm run test:e2e` (Playwright, installed Chrome)
 
 ## Tasks
 - W1 S3,S6,S7 inline: Parqueo endpoints GET /entrada/actual, GET /encargado/auditoria, GET /cuenta/mensualidades. status: done (RED 5, GREEN 114/114). Risk: item 2 (a driver reads only own passes), covered by W04
-- W2 S1,S2 inline: project, API client, sessions, plan and routes, styles. status: in progress. Missing: src/main.tsx (router), src/estilos.css, README.md
-- W3 S3 inline: entrance screen. status: written, not seen in a browser
-- W4 S4,S5 inline: driver app. status: written, not seen in a browser
-- W5 S6 inline: attendant panel in src/panel/ (empty today). status: pending
-- W6 S7 inline: monthly driver account, route /cuenta. status: pending
-- W7 S8 inline: end-to-end tests in the browser (web/e2e, playwright.config.ts) and CI (.github/workflows/web.yml). status: pending
+- W2 S1,S2 inline: project, API client, sessions, plan and routes, styles. status: done (main.tsx, estilos.css, README.md)
+- W3 S3 inline: entrance screen. status: done, checked in Chrome
+- W4 S4,S5 inline: driver app. status: done, checked in Chrome
+- W5 S6 inline: attendant panel in src/panel/. status: done (general, placas, pagos, salidas, mensuales, simulación, configuración)
+- W6 S7 inline: monthly driver account, route /cuenta. status: done (src/cuenta/Cuenta.tsx)
+- W7 S8 inline: end-to-end tests in the browser (web/e2e, playwright.config.ts) and CI (.github/workflows/web.yml). status: done (4/4 in Chrome against real Parqueo + e2e/identidad-simulada.mjs). Safari for iOS not checked: Playwright WebKit is not installed
 
 ## Log
 - L1 User request, verbatim (2026-12-14): "Crea el plan ODD para hacer en front  completo y crea"
@@ -30,12 +30,16 @@ Tests: `npm test` (Vitest) and `npm run test:e2e` (Playwright, installed Chrome)
 - L4 User request, verbatim (2026-12-14): "guardar toda la información necesaria en donde dice odd para poder continuar esta creación."
 - L5 State on 2026-12-14. W1 is commit 5404ad2. The code of W2 to W4 is committed as work in progress and pushed to desarrollo with W1. `npx tsc --noEmit` is clean and the 7 unit tests in src/base.test.ts pass; nothing has run in a browser and the app does not start yet because main.tsx does not exist. The Engram mirror is pending: its hook answers "session already ended". This file is the source.
 
+- L6 User request, verbatim (2026-12-15): "Haz pull de este repositorio: https://github.com/CarlosIs2004/SmartPark.git en mi computador en la carpeta github en documentos; además, hay un frontend de referencia implementado; utiliza esta referencia o framework, allí analiza que esta e implementa todo el frontend funcional"
+- L7 src/mapa/plano.ts was renamed geometria.ts: next to Plano.tsx it broke imports on Windows, whose file names ignore case.
+- L8 State on 2026-12-15. Branch frontend-completo from desarrollo, not pushed. W2 to W7 done. Checked: tsc, oxlint, vitest 7/7, vite build, Playwright 4/4 (Chrome) with Parqueo on PostgreSQL 16 and the Identidad stand-in. Open: RNF-07 on Safari for iOS, CI run of web.yml on GitHub, P-11 and RF-13 still out by S9.
+
 ### What exists in web/
 - Stack: React 19, React Router 8 (import from `react-router`), Vite 8, TypeScript 6, Vitest 5, Playwright 1.66, oxlint, prettier, qrcode. Scripts in package.json.
 - vite.config.ts: proxy /api/identidad -> IDENTIDAD_URL (3000) and /api/parqueo -> PARQUEO_URL (3001), in dev and preview. No CORS change; the gateway will take the same prefixes.
 - src/api/: cliente.ts (`pedir`, `ErrorApi` with `estado`, `codigo`, `message`), tipos.ts, identidad.ts, parqueo.ts (`obtenerMapa`, `apiConductor(token)`, `apiEncargado(token)`, `misMensualidades(token)`). Every endpoint W5 and W6 need is already here.
 - src/comun/: hooks.ts (`useConsulta` polls, `useAccion` runs one action and shows its error, `useAhora`), Aviso.tsx (`ProveedorAviso`, must wrap the app), Piezas.tsx (Barra, Nota, Etiqueta, Campo, Dato), formato.ts (aHora, aFecha, aDinero, cuentaRegresiva, leerDinero), textos.ts (names of reports and their states), SesionEncargado.tsx (`RequiereEncargado`, `useEncargado`, `useDelEncargado`, `useAccionEncargado`; includes the P-10 login).
-- src/mapa/: plano.ts (routes and distances; 4.4 units = 1 m), Plano.tsx (SVG; `placas` prop is for the panel, `alTocar` to pick a spot).
+- src/mapa/: geometria.ts (routes and distances; 4.4 units = 1 m), Plano.tsx (SVG; `placas` prop is for the panel, `alTocar` to pick a spot).
 - src/entrada/: PantallaEntrada.tsx, Qr.tsx (`data-enlace` holds the link, for the tests).
 - src/conductor/: Inicio, AbrirQr, PaginaEstancia, Confirmacion, Estacionado, Novedades, Flechas, Movil, acceso.ts (QR token in localStorage).
 

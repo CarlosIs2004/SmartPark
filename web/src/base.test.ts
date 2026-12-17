@@ -8,7 +8,7 @@ import {
   masCercano,
   mover,
   rutaHasta,
-} from './mapa/plano';
+} from './mapa/geometria';
 
 // Same coordinates as GET /mapa.
 const puesto = (codigo: string, columna: number, y: number) => ({
