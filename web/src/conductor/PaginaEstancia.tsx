@@ -6,7 +6,7 @@ import type { Estancia, Mapa } from '../api/tipos';
 import { Nota } from '../comun/Piezas';
 import { cuentaRegresiva } from '../comun/formato';
 import { useAccion, useAhora, useConsulta } from '../comun/hooks';
-import { ENTRADA, rutaHasta } from '../mapa/plano';
+import { ENTRADA, rutaHasta } from '../mapa/geometria';
 import { Plano } from '../mapa/Plano';
 import { acceso } from './acceso';
 import { Confirmacion } from './Confirmacion';

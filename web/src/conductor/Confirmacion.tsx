@@ -9,7 +9,7 @@ import {
   mover,
   rutaHasta,
   type Punto,
-} from '../mapa/plano';
+} from '../mapa/geometria';
 import { Plano } from '../mapa/Plano';
 import { Flechas } from './Flechas';
 import type { PropsEstancia } from './PaginaEstancia';
