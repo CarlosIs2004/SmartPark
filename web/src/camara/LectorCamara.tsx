@@ -130,9 +130,16 @@ export function LectorCamara({
     }
   };
 
-  const capturar = () => {
+  // The camera can take a moment to deliver its first frame after it opens.
+  const capturar = async () => {
     const v = video.current;
-    if (!v || !v.videoWidth) return;
+    for (let i = 0; v && (v.readyState < 2 || !v.videoWidth) && i < 50; i++) {
+      await new Promise((listo) => setTimeout(listo, 100));
+    }
+    if (!v?.videoWidth) {
+      setMensaje('La cámara aún no muestra imagen. Intente de nuevo.');
+      return;
+    }
     void leer(prepararImagen(v, v.videoWidth, v.videoHeight));
   };
 
@@ -159,7 +166,7 @@ export function LectorCamara({
               type="button"
               className="boton"
               disabled={estado === 'leyendo'}
-              onClick={capturar}
+              onClick={() => void capturar()}
             >
               Capturar y leer placa
             </button>

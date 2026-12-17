@@ -36,6 +36,16 @@ test('@sistema RE-08 la cámara de entrada lee la placa y la entrada la recibe',
     .first()
     .click();
   await expect(page.getByLabel('Vista de la cámara de entrada')).toBeVisible();
+  // Wait for the fake camera to deliver frames, as a person would see them.
+  await expect
+    .poll(() =>
+      page
+        .getByLabel('Vista de la cámara de entrada')
+        .evaluate(
+          (v: HTMLVideoElement) => v.readyState >= 2 && v.videoWidth > 0,
+        ),
+    )
+    .toBe(true);
   await page.getByRole('button', { name: 'Capturar y leer placa' }).click();
   await expect(page.getByText('Placa reconocida: PCQ-5521')).toBeVisible({
     timeout: 60_000,
