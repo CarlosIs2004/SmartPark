@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import type { ErrorApi } from '../api/cliente';
 import { apiConductor, obtenerMapa, type ApiConductor } from '../api/parqueo';
 import type { Estancia, Mapa } from '../api/tipos';
@@ -23,9 +23,28 @@ export interface PropsEstancia {
 
 export function PaginaEstancia() {
   const [token] = useState(acceso.leer);
-  if (!token) return <Navigate to="/" replace />;
+  if (!token) return <SinAcceso />;
   return <ConAcceso token={token} />;
 }
+
+/** Drivers only get here through the entrance QR. */
+export const SinAcceso = () => (
+  <Mensaje tono="gris" titulo="Escanee el código de la entrada">
+    Para ingresar, escanee con la cámara de su celular el código QR que aparece
+    en la pantalla de la entrada.
+  </Mensaje>
+);
+
+/** RF-19: the monthly driver opens the account from the QR access. */
+const AccesoMensual = () => (
+  <section className="tarjeta pila">
+    <h2>¿Es conductor mensual?</h2>
+    <p className="menor">Inicie sesión para consultar su mensualidad.</p>
+    <Link className="boton secundario" to="/cuenta">
+      Ver mi mensualidad
+    </Link>
+  </section>
+);
 
 function ConAcceso({ token }: { token: string }) {
   const api = useMemo(() => apiConductor(token), [token]);
@@ -76,6 +95,7 @@ function Vista({
       <Movil>
         {aviso}
         <Destino {...props} />
+        <AccesoMensual />
       </Movil>
     );
   }
@@ -125,6 +145,7 @@ function Vista({
       {dentro && (
         <Novedades api={api} estancia={estancia} alCambiar={props.alCambiar} />
       )}
+      <AccesoMensual />
     </Movil>
   );
 }
@@ -213,26 +234,12 @@ const CIERRES: Record<string, Parameters<typeof Mensaje>[0]> = {
 };
 
 function Cierre({ codigo = '' }: { codigo?: string }) {
-  const ir = useNavigate();
+  // The access is over: a reload shows SinAcceso instead of this closure.
+  useEffect(() => acceso.borrar(), []);
   const mensaje = CIERRES[codigo] ?? {
     tono: 'rojo',
     titulo: 'Acceso no válido',
     children: 'Este acceso ya no existe. Escanee el código de la entrada.',
   };
-  return (
-    <Mensaje
-      {...mensaje}
-      accion={
-        <button
-          className="boton primario"
-          onClick={() => {
-            acceso.borrar();
-            void ir('/', { replace: true });
-          }}
-        >
-          Ir al inicio
-        </button>
-      }
-    />
-  );
+  return <Mensaje {...mensaje} />;
 }
