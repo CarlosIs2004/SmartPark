@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { ErrorApi, mensajeDe } from '../api/cliente';
 import { apiConductor } from '../api/parqueo';
 import { acceso } from './acceso';
@@ -40,15 +40,7 @@ export function AbrirQr() {
 
   if (!error) return <Mensaje tono="gris" titulo="Abriendo su solicitud…" />;
   return (
-    <Mensaje
-      tono="rojo"
-      titulo="Acceso no válido"
-      accion={
-        <Link className="boton primario" to="/">
-          Ir al inicio
-        </Link>
-      }
-    >
+    <Mensaje tono="rojo" titulo="Acceso no válido">
       {error} Si está en la entrada, escanee el código que muestra la pantalla.
     </Mensaje>
   );
