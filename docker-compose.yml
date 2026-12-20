@@ -32,9 +32,12 @@ services:
       POSTGRES_USER: parqueo
       POSTGRES_PASSWORD: ${PARQUEO_DB_PASSWORD:?Defina PARQUEO_DB_PASSWORD en .env}
       POSTGRES_DB: parqueo_db
+      # SEMILLA=1 in .env loads demo stays, payments and a monthly pass on first start.
+      SEMILLA: ${SEMILLA:-0}
     volumes:
       - parqueo_datos:/var/lib/postgresql/data
       - ./servicios/parqueo/database:/docker-entrypoint-initdb.d:ro
+      - ./servicios/parqueo/semilla:/semilla:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U parqueo -d parqueo_db"]
       interval: 5s

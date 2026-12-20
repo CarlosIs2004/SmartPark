@@ -55,6 +55,10 @@ node despliegue/prueba-sistema.mjs
 
 Cuentas de demostración, ficticias (RE-07): `encargado01` y `mensual01`, con la clave `smartpark1`.
 
+### Datos de prueba (opcional)
+
+Con `SEMILLA=1` en `.env`, la base de Parqueo se crea con datos de demostración (`servicios/parqueo/semilla/semilla.sql`): `mensual01` con la mensualidad vigente de `PBA-1234`, dos vehículos dentro (`PBA-1234` en A-02 y `PCC-7788` en B-12) y tres estancias cerradas y pagadas. Se carga solo al crear el volumen; para aplicarla a una base existente: `docker compose down -v && docker compose up -d` (se pierden los datos). Sin la variable, la base empieza vacía, como en el CI. `despliegue/prueba-sistema.mjs` espera la base vacía: no ejecutarla con la semilla.
+
 ### Límite de inicios de sesión
 
 Identidad acepta 10 inicios de sesión por minuto por dirección (`auth.controller.ts`). Detrás de nginx todos los navegadores llegan con la dirección del contenedor de la web, así que ese límite es para todo el sistema. Para la demostración basta. Para uso real, Identidad debe tomar la dirección de `X-Forwarded-For` (`trust proxy`). Las ejecuciones del CI hacen 6 inicios de sesión.

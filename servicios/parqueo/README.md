@@ -106,6 +106,10 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 - **Conductor sin celular (RN-09):** asignar el puesto con `/entrada/:id/destino`, registrar el ingreso y confirmar la ocupación desde el panel. No hace falta el QR.
 - **Contingencia (RN-10):** cada registro crea una estancia con `es_contingencia`, con el puesto ya ocupado, que cobra desde la hora anotada. Enviar la hora con su zona (`-05:00`).
 
+## Datos de prueba
+
+`semilla/semilla.sql` tiene datos de demostración enlazados a las cuentas demo (`despliegue/identidad/90_cuentas_demo.sql`): `mensual01` con la mensualidad vigente de `PBA-1234`, dos vehículos dentro (`PBA-1234` en A-02 y `PCC-7788` en B-12) y tres estancias cerradas y pagadas. Solo la carga el stack completo con `SEMILLA=1` (ver `Documents/CI_CD_SmartPark.md`), mediante `database/99_semilla.sh`. Está fuera de `database/*.sql` para que las pruebas y el CI no la carguen.
+
 ## Cambios en la base
 
 Los archivos de `database/` se aplican solo al crear el volumen. Después de agregar uno, recrear la base de desarrollo (se pierden sus datos):
