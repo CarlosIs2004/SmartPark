@@ -1,0 +1,148 @@
+# SmartPark complete: three microservices (Identidad, Parqueo, Mapas), their
+# databases, the simulated mail service and the web. With .env next to this file (copy .env.example):
+#   docker compose up -d --build                  # build from this checkout
+#   docker compose pull && docker compose up -d   # images published by CD
+# Web: http://localhost:8080 · Identidad: :3000 · Parqueo: :3001 · Mapas: :3002
+# Mail inbox (verification codes): http://localhost:8025
+name: smartpark
+
+services:
+  db-identidad:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: identidad
+      POSTGRES_PASSWORD: ${IDENTIDAD_DB_PASSWORD:?Defina IDENTIDAD_DB_PASSWORD en .env}
+      POSTGRES_DB: identidad_db
+    volumes:
+      - identidad_datos:/var/lib/postgresql/data
+      - ./taller_cicd/database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./taller_cicd/database/02_roles.sql:/docker-entrypoint-initdb.d/02_roles.sql:ro
+      - ./taller_cicd/database/03_auth.sql:/docker-entrypoint-initdb.d/03_auth.sql:ro
+      - ./despliegue/identidad/90_cuentas_demo.sql:/docker-entrypoint-initdb.d/90_cuentas_demo.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U identidad -d identidad_db"]
+      interval: 5s
+      retries: 20
+
+  db-parqueo:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: parqueo
+      POSTGRES_PASSWORD: ${PARQUEO_DB_PASSWORD:?Defina PARQUEO_DB_PASSWORD en .env}
+      POSTGRES_DB: parqueo_db
+      # SEMILLA=1 in .env loads demo stays, payments and a monthly pass on first start.
+      SEMILLA: ${SEMILLA:-0}
+    volumes:
+      - parqueo_datos:/var/lib/postgresql/data
+      - ./servicios/parqueo/database:/docker-entrypoint-initdb.d:ro
+      - ./servicios/parqueo/semilla:/semilla:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parqueo -d parqueo_db"]
+      interval: 5s
+      retries: 20
+
+  db-mapas:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mapas
+      POSTGRES_PASSWORD: ${MAPAS_DB_PASSWORD:?Defina MAPAS_DB_PASSWORD en .env}
+      POSTGRES_DB: mapas_db
+    volumes:
+      - mapas_datos:/var/lib/postgresql/data
+      - ./servicios/mapas/database/01_plano.sql:/docker-entrypoint-initdb.d/01_plano.sql:ro
+      - ./servicios/mapas/database/02_datos_plano.sql:/docker-entrypoint-initdb.d/02_datos_plano.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mapas -d mapas_db"]
+      interval: 5s
+      retries: 20
+
+  # Simulated mail service (RF-19): catches the verification codes.
+  correo:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+  identidad:
+    image: ghcr.io/${GHCR_OWNER:-carlosis2004}/smartpark-identidad:${SMARTPARK_VERSION:-latest}
+    build: ./taller_cicd/backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      DB_HOST: db-identidad
+      DB_PORT: "5432"
+      DB_USER: identidad
+      DB_PASSWORD: ${IDENTIDAD_DB_PASSWORD}
+      DB_NAME: identidad_db
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET en .env}
+      OTP_PEPPER: ${OTP_PEPPER:?Defina OTP_PEPPER en .env}
+      SMTP_HOST: correo
+      SMTP_PORT: "1025"
+    depends_on:
+      db-identidad:
+        condition: service_healthy
+      correo:
+        condition: service_started
+
+  mapas:
+    image: ghcr.io/${GHCR_OWNER:-carlosis2004}/smartpark-mapas:${SMARTPARK_VERSION:-latest}
+    build: ./servicios/mapas
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3002:3002"
+    environment:
+      DB_HOST: db-mapas
+      DB_PORT: "5432"
+      DB_USER: mapas
+      DB_PASSWORD: ${MAPAS_DB_PASSWORD}
+      DB_NAME: mapas_db
+    depends_on:
+      db-mapas:
+        condition: service_healthy
+
+  parqueo:
+    image: ghcr.io/${GHCR_OWNER:-carlosis2004}/smartpark-parqueo:${SMARTPARK_VERSION:-latest}
+    build: ./servicios/parqueo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      DB_HOST: db-parqueo
+      DB_PORT: "5432"
+      DB_USER: parqueo
+      DB_PASSWORD: ${PARQUEO_DB_PASSWORD}
+      DB_NAME: parqueo_db
+      IDENTIDAD_URL: http://identidad:3000
+      MAPAS_URL: http://mapas:3002
+      # Identidad still calls the attendant ADMINISTRADOR (Plan_Microservicios §4).
+      ROL_ENCARGADO: ${ROL_ENCARGADO:-ADMINISTRADOR}
+    depends_on:
+      db-parqueo:
+        condition: service_healthy
+      identidad:
+        condition: service_healthy
+      mapas:
+        condition: service_healthy
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:-carlosis2004}/smartpark-web:${SMARTPARK_VERSION:-latest}
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      identidad:
+        condition: service_healthy
+      parqueo:
+        condition: service_healthy
+      mapas:
+        condition: service_healthy
+
+volumes:
+  identidad_datos:
+  parqueo_datos:
+  mapas_datos:
