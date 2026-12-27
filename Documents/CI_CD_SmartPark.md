@@ -8,7 +8,7 @@ Grupo 4 · diciembre de 2026 · Archivo principal: `.github/workflows/pipeline.y
 | :-- | :-- | :-- | :-- |
 | Detectar cambios | Siempre | Compara con la rama base y decide qué servicios probar | — |
 | Identidad (`ci.yml`) | Cambió `taller_cicd/` | Unitarias con cobertura de Persona y Rol, integración con PostgreSQL, autenticación por HTTP (Lab 04) | El pull request no se puede fusionar |
-| Parqueo (`parqueo.yml`) | Cambió `servicios/parqueo/` | Lint, compilación y 119 pruebas HTTP con PostgreSQL (CP-01 a CP-15 y el contrato con Mapas) | El pull request no se puede fusionar |
+| Parqueo (`parqueo.yml`) | Cambió `servicios/parqueo/` | Compilación en Java sin advertencias, pruebas unitarias (JUnit) y 124 pruebas de contrato por HTTP con PostgreSQL (CP-01 a CP-15 y el contrato con Mapas) | El pull request no se puede fusionar |
 | Mapas (`mapas.yml`) | Cambió `servicios/mapas/` | Lint y formato con Ruff, y 9 pruebas HTTP con PostgreSQL en pytest (plano y rutas) | El pull request no se puede fusionar |
 | Web (`web.yml`) | Cambió `web/` o Parqueo | Lint, compilación, unitarias (Vitest) y 4 flujos en Chrome contra el Parqueo real (Playwright) | El pull request no se puede fusionar |
 | Sistema completo | Cambió algún servicio, la web, `despliegue/` o `docker-compose.yml` | Construye las imágenes, levanta todo con `docker compose` y ejecuta `despliegue/prueba-sistema.mjs` (HTTP) y `web/e2e/sistema.spec.ts` (navegador, a través de nginx) | Sube los registros y el reporte de Playwright como artefactos |

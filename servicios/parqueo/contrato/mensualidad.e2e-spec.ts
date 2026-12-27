@@ -220,4 +220,19 @@ describe('Mensualidades', () => {
       .expect(403);
     await t.encargado('post', '/mensualidades', {}, 'mensual').expect(403);
   });
+
+  it('el mes de vigencia se cuenta en UTC, sea cual sea la zona del servidor', async () => {
+    const { body } = await t
+      .encargado('post', '/mensualidades', {
+        username: 'mensual01',
+        placa: 'DEM-1234',
+        metodo: 'EFECTIVO',
+      })
+      .expect(201);
+    const [{ fin }] = await t.db.query(
+      `SELECT ($1::timestamptz AT TIME ZONE 'UTC' + interval '1 month') AT TIME ZONE 'UTC' AS fin`,
+      [body.fecha_inicio],
+    );
+    expect(body.fecha_fin).toBe(fin.toISOString());
+  });
 });

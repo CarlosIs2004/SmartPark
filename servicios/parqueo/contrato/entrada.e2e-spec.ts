@@ -256,4 +256,26 @@ describe('Ingreso: placa y QR', () => {
       t.identidadCaida = false;
     }
   });
+
+  it('E16 responde JSON aunque el cliente pida otro formato', async () => {
+    const { body } = await t
+      .encargado('post', '/simulacion/lectura-entrada', { placa: 'DEM-1234' })
+      .set('Accept', 'application/xml')
+      .expect(201);
+    expect(body.placa).toBe('DEM-1234');
+  });
+
+  it('E17 rechaza un cuerpo desmedido sin registrar nada', async () => {
+    await t
+      .encargado('post', '/simulacion/lectura-entrada', {
+        placa: 'DEM-1234',
+        relleno: 'x'.repeat(200_000),
+      })
+      .expect(413);
+    expect(await t.db.query('SELECT * FROM estancia')).toHaveLength(0);
+  });
+
+  it('E18 ignora los espacios de no separación alrededor de la placa', async () => {
+    expect((await t.leerPlaca('DEM-1234\u00a0')).placa).toBe('DEM-1234');
+  });
 });

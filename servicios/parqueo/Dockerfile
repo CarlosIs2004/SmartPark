@@ -1,20 +1,19 @@
 # Parqueo service image. Build context: servicios/parqueo
-FROM node:24-alpine AS compilar
+FROM maven:3.9-eclipse-temurin-25 AS compilar
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY nest-cli.json tsconfig.json tsconfig.build.json ./
+COPY pom.xml ./
+RUN mvn -q -B -ntp dependency:go-offline
 COPY src ./src
-RUN npm run build && npm prune --omit=dev
+# The tests need nothing but the sources; the contract ones run in the CI.
+RUN mvn -q -B -ntp package
 
-FROM node:24-alpine
-ENV NODE_ENV=production PORT=3001
+FROM eclipse-temurin:25-jre-alpine
+ENV PORT=3001 JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75
 WORKDIR /app
-COPY --from=compilar --chown=node:node /app/node_modules ./node_modules
-COPY --from=compilar --chown=node:node /app/dist ./dist
-COPY --chown=node:node package.json ./
-USER node
+RUN adduser -S -D -H parqueo
+COPY --from=compilar /app/target/parqueo.jar ./parqueo.jar
+USER parqueo
 EXPOSE 3001
-HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=6 \
-  CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/mapa').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
-CMD ["node", "dist/main"]
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --start-interval=2s --retries=6 \
+  CMD wget -q -O /dev/null "http://127.0.0.1:$PORT/mapa" || exit 1
+CMD ["java", "-jar", "parqueo.jar"]

@@ -20,7 +20,7 @@ El sistema final tendrá **tres microservicios** (Identidad, Parqueo y Mapas), u
 | :-- | :-- | :-- |
 | Identidad | TypeScript con NestJS | Hecho |
 | Mapas | Python con FastAPI | Hecho |
-| Parqueo | Java con Spring Boot | Por hacer; hoy funciona en NestJS |
+| Parqueo | Java con Spring Boot | Hecho |
 
 Los tres usan PostgreSQL, cada uno con su base. Se comunican por HTTP y JSON, así que cambiar la tecnología de uno no obliga a cambiar los demás.
 
