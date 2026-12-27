@@ -1,20 +1,13 @@
 # Mapas service image. Build context: servicios/mapas
-FROM node:24-alpine AS compilar
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY nest-cli.json tsconfig.json tsconfig.build.json ./
-COPY src ./src
-RUN npm run build && npm prune --omit=dev
-
-FROM node:24-alpine
-ENV NODE_ENV=production PORT=3002
-WORKDIR /app
-COPY --from=compilar --chown=node:node /app/node_modules ./node_modules
-COPY --from=compilar --chown=node:node /app/dist ./dist
-COPY --chown=node:node package.json ./
-USER node
+FROM python:3.14-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=3002
+WORKDIR /srv
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app ./app
+RUN useradd --system --no-create-home mapas
+USER mapas
 EXPOSE 3002
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=6 \
-  CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/plano').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
-CMD ["node", "dist/main"]
+  CMD python -c "import os, urllib.request as r; r.urlopen('http://127.0.0.1:' + os.environ['PORT'] + '/plano', timeout=2)"
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-access-log"]
