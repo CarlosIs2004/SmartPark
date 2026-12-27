@@ -1,6 +1,6 @@
 # SmartPark: plan de microservicios
 
-Grupo 4 · Actualizado el 14 de diciembre de 2026 · Complementa a `Grupo4_Taller2.1.md`
+Grupo 4 · Actualizado el 27 de diciembre de 2026 · Complementa a `Grupo4_Taller2.1.md`
 
 ## 1. Decisión
 
@@ -11,8 +11,18 @@ El sistema final tendrá **tres microservicios** (Identidad, Parqueo y Mapas), u
 | **API Gateway** | Entrada única; solo enruta | No tiene | Por hacer |
 | **Identidad** | Personas, cuentas, roles, login y código por correo: RF-13, RF-19, RF-24, RNF-03 | `identidad_db` | Base hecha en `taller_cicd`; faltan los ajustes de la sección 4 |
 | **Parqueo** | Ingreso, QR, estado y reserva de los puestos, ocupación, cobro, salida, mensualidades, novedades y simulación | `parqueo_db` | Servidor hecho en `servicios/parqueo`; faltan las imágenes de entrada y salida y la verificación final |
-| **Mapas** | Plano con zonas y coordenadas, orden de cercanía (RF-05) y rutas (RF-07, RF-14) | `mapas_db` | En construcción en `servicios/mapas`: ya entrega el plano (`GET /plano`) y las rutas (`GET /rutas/:codigo`), con su CI. Falta que Parqueo lo consuma |
+| **Mapas** | Plano con zonas y coordenadas, orden de cercanía (RF-05) y rutas (RF-07, RF-14) | `mapas_db` | Hecho en `servicios/mapas`: entrega el plano (`GET /plano`) y las rutas (`GET /rutas/{codigo}`), con su CI. Parqueo ya lo consume; la web todavía calcula las rutas por su cuenta |
 | **Web** | Pantalla de la entrada, aplicación del conductor y panel del encargado | No tiene | En construcción en `web/` |
+
+**Tecnologías** (decisión del 27 de diciembre): cada microservicio usa una distinta.
+
+| Servicio | Tecnología | Estado |
+| :-- | :-- | :-- |
+| Identidad | TypeScript con NestJS | Hecho |
+| Mapas | Python con FastAPI | Hecho |
+| Parqueo | Java con Spring Boot | Por hacer; hoy funciona en NestJS |
+
+Los tres usan PostgreSQL, cada uno con su base. Se comunican por HTTP y JSON, así que cambiar la tecnología de uno no obliga a cambiar los demás.
 
 **Por qué este corte:** estancias, estado de los puestos y cobro cambian juntos y necesitan una misma transacción, así que permanecen en Parqueo. El plano no cambia durante una estancia y puede vivir en otro servicio sin coordinar transacciones.
 
