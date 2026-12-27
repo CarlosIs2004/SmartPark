@@ -1,10 +1,9 @@
 import { createServer, Server } from 'node:http';
 import { AddressInfo } from 'node:net';
-import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Pool } from 'pg';
 import request from 'supertest';
-import { DataSource } from 'typeorm';
-import { recrearBaseDePruebas } from './base-de-pruebas';
+import { CONEXION, recrearBaseDePruebas } from './base-de-pruebas';
+import { iniciarServicio, Servicio } from './servicio';
 
 export const ID_ENCARGADO = '11111111-1111-4111-8111-111111111111';
 export const ID_MENSUAL = '22222222-2222-4222-8222-222222222222';
@@ -27,8 +26,11 @@ const USUARIOS = [
   },
 ];
 
+export const esperar = (ms: number) =>
+  new Promise<void>((listo) => setTimeout(listo, ms));
+
 /** Stand-in for Identidad: same contract as the routes Parqueo calls. */
-function crearIdentidad(): Promise<Server> {
+function crearIdentidad(caida: () => boolean): Promise<Server> {
   const perfiles: Record<string, object> = {
     'Bearer encargado': {
       id_usuario: ID_ENCARGADO,
@@ -42,6 +44,7 @@ function crearIdentidad(): Promise<Server> {
     },
   };
   const servidor = createServer((req, res) => {
+    if (caida()) return void req.socket.destroy();
     const perfil = perfiles[req.headers.authorization ?? ''];
     const cuerpo =
       perfil &&
@@ -56,30 +59,37 @@ function crearIdentidad(): Promise<Server> {
   );
 }
 
+/** Parqueo running as its own process, with its database and its neighbours. */
 export class AppDePruebas {
-  app: INestApplication;
-  db: DataSource;
-  identidad: Server;
+  private readonly pool = new Pool({ ...CONEXION, max: 10 });
+  private servicio: Servicio;
+  private identidad: Server;
+  /** While true, Identidad drops every connection. */
+  identidadCaida = false;
 
-  static async crear(): Promise<AppDePruebas> {
-    const entorno = new AppDePruebas();
+  readonly db = {
+    query: async (sql: string, valores?: unknown[]): Promise<any[]> =>
+      (await this.pool.query(sql, valores)).rows,
+  };
+
+  static async crear(entorno: Record<string, string> = {}) {
+    const app = new AppDePruebas();
     await recrearBaseDePruebas();
-    entorno.identidad = await crearIdentidad();
-    const { port } = entorno.identidad.address() as AddressInfo;
-    process.env.IDENTIDAD_URL = `http://127.0.0.1:${port}`;
-    process.env.ROL_ENCARGADO = 'ENCARGADO';
-    const { AppModule } = await import('../src/app.module');
-    const modulo = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    entorno.app = modulo.createNestApplication();
-    await entorno.app.init();
-    entorno.db = entorno.app.get(DataSource);
-    return entorno;
+    app.identidad = await crearIdentidad(() => app.identidadCaida);
+    const { port } = app.identidad.address() as AddressInfo;
+    app.servicio = await iniciarServicio({
+      IDENTIDAD_URL: `http://127.0.0.1:${port}`,
+      ROL_ENCARGADO: 'ENCARGADO',
+      MAPAS_URL: '',
+      TEMPORIZADOR_MS: '400',
+      ...entorno,
+    });
+    return app;
   }
 
   async cerrar() {
-    await this.app?.close();
+    await this.servicio?.detener();
+    await this.pool.end();
     this.identidad?.close();
   }
 
@@ -91,17 +101,57 @@ export class AppDePruebas {
   }
 
   /**
-   * Opens every pooled connection. Otherwise the first request of a race wins
-   * just because the others are still connecting, and the test proves nothing.
+   * Uses every connection of the service once. Otherwise the first request of a
+   * race wins just because the others are still connecting.
    */
   async abrirConexiones() {
     await Promise.all(
-      Array.from({ length: 10 }, () => this.db.query('SELECT pg_sleep(0.1)')),
+      Array.from({ length: 20 }, () => this.http().get('/mapa').expect(200)),
     );
   }
 
+  /**
+   * Waits for one whole run of the timers of the service (RN-05, RF-17). An
+   * expired request without a spot is the witness: the run that starts after it
+   * exists cancels it. It leaves nothing behind.
+   */
+  async esperarTemporizador() {
+    const [{ id_vehiculo }] = await this.db.query(
+      `INSERT INTO vehiculo (placa) VALUES ('TESTIGO') RETURNING id_vehiculo`,
+    );
+    const [{ id_estancia }] = await this.db.query(
+      `INSERT INTO estancia (id_vehiculo, placa_leida, estado, fecha_limite_confirmacion)
+       VALUES ($1, 'TESTIGO', 'SOLICITADA', now() - interval '1 second')
+       RETURNING id_estancia`,
+      [id_vehiculo],
+    );
+    const pendiente = async () =>
+      (
+        await this.db.query(
+          `SELECT 1 FROM estancia WHERE id_estancia = $1 AND estado = 'SOLICITADA'`,
+          [id_estancia],
+        )
+      ).length > 0;
+    const limite = Date.now() + 10_000;
+    while (await pendiente()) {
+      if (Date.now() > limite) throw new Error('El temporizador no corrió');
+      await esperar(20);
+    }
+    await esperar(50);
+    await this.db.query(
+      'DELETE FROM registro_auditoria WHERE id_afectado = $1',
+      [id_estancia],
+    );
+    await this.db.query('DELETE FROM estancia WHERE id_estancia = $1', [
+      id_estancia,
+    ]);
+    await this.db.query('DELETE FROM vehiculo WHERE id_vehiculo = $1', [
+      id_vehiculo,
+    ]);
+  }
+
   http() {
-    return request(this.app.getHttpServer());
+    return request(this.servicio.url);
   }
 
   encargado(

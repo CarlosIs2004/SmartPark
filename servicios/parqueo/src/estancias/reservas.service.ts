@@ -102,7 +102,7 @@ export class ReservasService {
   }
 
   /** RN-05: cancels reservations whose vehicle never came in. */
-  @Interval(5_000)
+  @Interval(Number(process.env.TEMPORIZADOR_MS ?? 5_000))
   async cancelarVencidas(): Promise<void> {
     await this.db.transaction(async (manager) => {
       const vencidas = await manager.find(Estancia, {

@@ -1,32 +1,15 @@
-import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
-import { DataSource } from 'typeorm';
-import { AppModule } from '../src/app.module';
-import { recrearBaseDePruebas } from './base-de-pruebas';
+import { AppDePruebas } from './app-de-pruebas';
 
 describe('GET /mapa', () => {
-  let app: INestApplication;
-  let db: DataSource;
+  let t: AppDePruebas;
 
   beforeAll(async () => {
-    await recrearBaseDePruebas();
-    const modulo = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = modulo.createNestApplication();
-    await app.init();
-    db = app.get(DataSource);
-  }, 30000);
-
-  afterAll(async () => {
-    await app?.close();
-  });
+    t = await AppDePruebas.crear();
+  }, 60000);
+  afterAll(() => t?.cerrar());
 
   it('M01 devuelve las 4 zonas y los 18 puestos del plano, todos disponibles', async () => {
-    const { body } = await request(app.getHttpServer())
-      .get('/mapa')
-      .expect(200);
+    const { body } = await t.http().get('/mapa').expect(200);
 
     expect(body.zonas.map((z: { nombre: string }) => z.nombre)).toEqual([
       'Bloque A',
@@ -58,9 +41,7 @@ describe('GET /mapa', () => {
   });
 
   it('M02 entrega coordenadas numéricas en metros y la zona de cada puesto', async () => {
-    const { body } = await request(app.getHttpServer())
-      .get('/mapa')
-      .expect(200);
+    const { body } = await t.http().get('/mapa').expect(200);
     const b12 = body.puestos.find(
       (p: { codigo: string }) => p.codigo === 'B-12',
     );
@@ -84,16 +65,14 @@ describe('GET /mapa', () => {
   });
 
   it('M03 refleja los cambios de estado guardados en la base', async () => {
-    await db.query(
+    await t.db.query(
       `UPDATE puesto SET estado = 'EN_RESERVA' WHERE codigo = 'A-01'`,
     );
-    await db.query(
+    await t.db.query(
       `UPDATE puesto SET estado = 'OCUPADO' WHERE codigo IN ('A-02', 'C-06')`,
     );
 
-    const { body } = await request(app.getHttpServer())
-      .get('/mapa')
-      .expect(200);
+    const { body } = await t.http().get('/mapa').expect(200);
 
     expect(body.resumen).toEqual({ DISPONIBLE: 15, EN_RESERVA: 1, OCUPADO: 2 });
     expect(body.puestos[0]).toMatchObject({
@@ -104,7 +83,7 @@ describe('GET /mapa', () => {
 
   it('M04 la base rechaza un estado de puesto desconocido', async () => {
     await expect(
-      db.query(`UPDATE puesto SET estado = 'ROTO' WHERE codigo = 'A-03'`),
+      t.db.query(`UPDATE puesto SET estado = 'ROTO' WHERE codigo = 'A-03'`),
     ).rejects.toThrow(/puesto_estado_check/);
   });
 });

@@ -1,9 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer, Server, ServerResponse } from 'node:http';
 import { AddressInfo } from 'node:net';
-import type { ConfigService } from '@nestjs/config';
-import type { MapasCliente } from '../src/mapa/mapas.cliente';
-import { AppDePruebas } from './app-de-pruebas';
+import { AppDePruebas, esperar } from './app-de-pruebas';
 
 /**
  * Parqueo with the Mapas microservice (MAPAS_URL): the nearest order and the
@@ -34,9 +32,11 @@ describe('Parqueo consulta a Mapas (contrato entre microservicios)', () => {
     await new Promise<void>((listo) =>
       mapas.listen(0, '127.0.0.1', () => listo()),
     );
-    process.env.MAPAS_URL = `http://127.0.0.1:${(mapas.address() as AddressInfo).port}`;
+    const { port } = mapas.address() as AddressInfo;
 
-    t = await AppDePruebas.crear();
+    t = await AppDePruebas.crear({
+      MAPAS_URL: `http://127.0.0.1:${port}`,
+    });
     zonasParqueo = await t.db.query('SELECT id_zona, nombre FROM zona');
     const codigos: { codigo: string; zona: string }[] = await t.db.query(
       `SELECT p.codigo, z.nombre AS zona FROM puesto p JOIN zona z USING (id_zona)`,
@@ -60,7 +60,7 @@ describe('Parqueo consulta a Mapas (contrato entre microservicios)', () => {
       // An order Parqueo's own copy does not have: proves it asks Mapas.
       cercania: { [idMapas['Bloque A']]: ['C-06', 'C-05', 'A-01'] },
     };
-  }, 30000);
+  }, 60000);
 
   beforeEach(async () => {
     disponible = true;
@@ -68,7 +68,6 @@ describe('Parqueo consulta a Mapas (contrato entre microservicios)', () => {
   });
 
   afterAll(async () => {
-    delete process.env.MAPAS_URL;
     await t?.cerrar();
     mapas?.close();
   });
@@ -150,13 +149,12 @@ describe('Parqueo arranca sin Mapas', () => {
   let t: AppDePruebas;
 
   beforeAll(async () => {
-    process.env.MAPAS_URL = 'http://127.0.0.1:1'; // nothing listens there
-    t = await AppDePruebas.crear();
+    // Nothing listens there.
+    t = await AppDePruebas.crear({ MAPAS_URL: 'http://127.0.0.1:1' });
     await t.limpiar();
-  }, 30000);
+  }, 60000);
 
   afterAll(async () => {
-    delete process.env.MAPAS_URL;
     await t?.cerrar();
   });
 
@@ -182,35 +180,29 @@ describe('Parqueo arranca sin Mapas', () => {
 });
 
 describe('Copia del plano de Mapas en memoria', () => {
-  const planoCon = (nombre: string) => ({
-    zonas: [{ id_zona: '1', nombre, es_destino: true, coord_x: 1, coord_y: 1 }],
-    puestos: [],
-    cercania: { '1': ['A-01'] },
+  const RENOVAR_MS = 300;
+  const planoCon = (coord_x: number) => ({
+    zonas: [],
+    puestos: [{ codigo: 'A-01', zona: 'Bloque A', coord_x, coord_y: 1 }],
+    cercania: {},
   });
+  let t: AppDePruebas;
   let mapas: Server;
   let responder: (res: ServerResponse) => void;
-  let pedidos: number;
-  let cliente: MapasCliente;
+  let pedidos = 0;
 
   const enviar = (cuerpo: object) => (res: ServerResponse) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify(cuerpo));
   };
-  const nombre = async () => (await cliente.plano()).zonas[0].nombre;
-  /** Moves the clock of the client without waiting. */
-  const avanzar = (ms: number) => {
-    const ahora = Date.now() + ms;
-    jest.spyOn(Date, 'now').mockReturnValue(ahora);
-  };
-  const hasta = async (condicion: () => Promise<boolean>) => {
-    for (let i = 0; i < 100 && !(await condicion()); i++) {
-      await new Promise((listo) => setTimeout(listo, 10));
-    }
+  const coordenada = async () =>
+    (await t.http().get('/mapa').expect(200)).body.puestos[0].coord_x;
+  const hastaQue = async (condicion: () => Promise<boolean>) => {
+    for (let i = 0; i < 100 && !(await condicion()); i++) await esperar(30);
   };
 
-  beforeEach(async () => {
-    pedidos = 0;
-    responder = enviar(planoCon('Original'));
+  beforeAll(async () => {
+    responder = enviar(planoCon(1));
     mapas = createServer((_, res) => {
       pedidos += 1;
       responder(res);
@@ -218,48 +210,55 @@ describe('Copia del plano de Mapas en memoria', () => {
     await new Promise<void>((listo) =>
       mapas.listen(0, '127.0.0.1', () => listo()),
     );
-    const url = `http://127.0.0.1:${(mapas.address() as AddressInfo).port}`;
-    const { MapasCliente } = await import('../src/mapa/mapas.cliente');
-    cliente = new MapasCliente({ get: () => url } as unknown as ConfigService);
+    const { port } = mapas.address() as AddressInfo;
+    t = await AppDePruebas.crear({
+      MAPAS_URL: `http://127.0.0.1:${port}`,
+      MAPAS_RENOVAR_MS: String(RENOVAR_MS),
+    });
+  }, 60000);
+
+  // Every test starts with the copy renewed to the original plan.
+  beforeEach(async () => {
+    responder = enviar(planoCon(1));
+    await hastaQue(async () => (await coordenada()) === 1);
   });
 
-  afterEach(() => {
-    jest.restoreAllMocks();
-    mapas.closeAllConnections();
-    mapas.close();
+  afterAll(async () => {
+    await t?.cerrar();
+    mapas?.closeAllConnections();
+    mapas?.close();
   });
 
-  it('MZ07 carga la copia al arrancar y no consulta a Mapas en cada pedido', async () => {
-    cliente.onModuleInit();
-    expect(await nombre()).toBe('Original');
-    await nombre();
-    expect(pedidos).toBe(1);
+  it('MZ07 no consulta a Mapas en cada pedido', async () => {
+    await esperar(RENOVAR_MS);
+    await coordenada(); // renews the copy
+    await esperar(50);
+    const antes = pedidos;
+    await Promise.all(Array.from({ length: 10 }, coordenada));
+    expect(pedidos).toBe(antes);
   });
 
-  it('MZ08 con Mapas colgado responde enseguida con la copia', async () => {
-    await cliente.plano();
-    responder = () => undefined; // accepts the request and never answers
-    avanzar(60_000);
-    const inicio = performance.now();
-    expect(await nombre()).toBe('Original');
-    expect(performance.now() - inicio).toBeLessThan(500);
+  it('MZ08 renueva la copia cuando Mapas cambia el plano', async () => {
+    responder = enviar(planoCon(2));
+    await hastaQue(async () => (await coordenada()) === 2);
+    expect(await coordenada()).toBe(2);
   });
 
-  it('MZ09 renueva la copia cuando Mapas cambia el plano', async () => {
-    await cliente.plano();
-    responder = enviar(planoCon('Nuevo'));
-    avanzar(60_000);
-    await hasta(async () => (await nombre()) === 'Nuevo');
-    expect(await nombre()).toBe('Nuevo');
-  });
-
-  it('MZ10 una respuesta dañada no reemplaza la copia', async () => {
-    await cliente.plano();
+  it('MZ09 una respuesta dañada no reemplaza la copia', async () => {
     responder = enviar({ error: 'sin plano' });
-    avanzar(60_000);
-    await cliente.plano();
-    await hasta(async () => pedidos === 2);
-    await new Promise((listo) => setTimeout(listo, 50));
-    expect(await nombre()).toBe('Original');
+    const antes = pedidos;
+    await hastaQue(async () => (await coordenada()) && pedidos > antes);
+    await esperar(50);
+    expect(pedidos).toBeGreaterThan(antes);
+    expect(await coordenada()).toBe(1);
+  });
+
+  it('MZ10 con Mapas colgado responde enseguida con la copia', async () => {
+    responder = () => undefined; // accepts the request and never answers
+    await esperar(RENOVAR_MS);
+    const inicio = performance.now();
+    expect(await coordenada()).toBe(1);
+    expect(await coordenada()).toBe(1);
+    expect(performance.now() - inicio).toBeLessThan(500);
   });
 });

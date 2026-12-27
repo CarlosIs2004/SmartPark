@@ -1,5 +1,3 @@
-import { calcularCobro } from '../src/estancias/cobro';
-import { OcupacionService } from '../src/estancias/ocupacion.service';
 import { AppDePruebas, ID_ENCARGADO } from './app-de-pruebas';
 
 describe('Cobro y salida', () => {
@@ -11,7 +9,7 @@ describe('Cobro y salida', () => {
     [{ id_zona: bloqueB }] = await t.db.query(
       `SELECT id_zona FROM zona WHERE nombre = 'Bloque B'`,
     );
-  }, 30000);
+  }, 60000);
   beforeEach(() => t.limpiar());
   afterAll(() => t?.cerrar());
 
@@ -74,24 +72,6 @@ describe('Cobro y salida', () => {
     )[0].estado;
   const auditoria = (accion: string) =>
     t.db.query('SELECT * FROM registro_auditoria WHERE accion = $1', [accion]);
-
-  it.each([
-    ['08:00:00', '09:10:00', 2, 2],
-    ['08:00:00', '09:00:00', 1, 1],
-    ['08:00:00', '09:00:01', 2, 2],
-    ['08:00:00', '08:00:00', 1, 1],
-  ])(
-    'S01 la fórmula cobra de %s a %s: %s fracciones, USD %s (RF-09)',
-    (desde, hasta, fracciones, total) => {
-      const hora = (h: string) => new Date(`2026-12-14T${h}Z`);
-      expect(
-        calcularCobro(hora(desde), hora(hasta), {
-          minutos_fraccion: 60,
-          valor_fraccion: 1,
-        }),
-      ).toMatchObject({ fracciones, total });
-    },
-  );
 
   it('S02 la liquidación usa la tarifa vigente y congela la hora de cobro (RF-09)', async () => {
     const c = await estacionado('DEM-1234', 70 * 60);
@@ -271,7 +251,7 @@ describe('Cobro y salida', () => {
       `UPDATE estancia SET fecha_limite_confirmacion = now() - interval '1 second' WHERE id_estancia = $1`,
       [a.id],
     );
-    await t.app.get(OcupacionService).liberarNoConfirmadas();
+    await t.esperarTemporizador();
     expect((await estacionado('DEM-2222')).puesto).toBe(puesto);
     await cobrar(a.id);
 

@@ -7,7 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 // The plan hardly ever changes: once loaded, Mapas is asked at most this often.
-const MS_ENTRE_CONSULTAS = 30_000;
+const MS_ENTRE_CONSULTAS = Number(process.env.MAPAS_RENOVAR_MS ?? 30_000);
 
 /** GET /plano of Mapas: no spot states, no driver data. */
 export interface PlanoDeMapas {

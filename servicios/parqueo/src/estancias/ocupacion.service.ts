@@ -150,7 +150,7 @@ export class OcupacionService {
   }
 
   /** RF-17: frees the spots nobody confirmed in time. */
-  @Interval(5_000)
+  @Interval(Number(process.env.TEMPORIZADOR_MS ?? 5_000))
   async liberarNoConfirmadas(): Promise<void> {
     await this.db.transaction(async (manager) => {
       const vencidas = await manager.find(Estancia, {

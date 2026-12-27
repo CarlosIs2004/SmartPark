@@ -1,4 +1,3 @@
-import { OcupacionService } from '../src/estancias/ocupacion.service';
 import { AppDePruebas, ID_ENCARGADO } from './app-de-pruebas';
 
 const TIPOS = [
@@ -18,7 +17,7 @@ describe('Novedades del conductor', () => {
     [{ id_zona: bloqueB }] = await t.db.query(
       `SELECT id_zona FROM zona WHERE nombre = 'Bloque B'`,
     );
-  }, 30000);
+  }, 60000);
   beforeEach(() => t.limpiar());
   afterAll(() => t?.cerrar());
 
@@ -65,7 +64,7 @@ describe('Novedades del conductor', () => {
       WHERE id_estancia = $1 AND fecha_limite_confirmacion IS NOT NULL`,
       [id],
     );
-    await t.app.get(OcupacionService).liberarNoConfirmadas();
+    await t.esperarTemporizador();
   };
   const fila = async (id: string) =>
     (

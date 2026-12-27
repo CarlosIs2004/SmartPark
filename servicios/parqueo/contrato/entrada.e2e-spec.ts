@@ -5,7 +5,7 @@ describe('Ingreso: placa y QR', () => {
 
   beforeAll(async () => {
     t = await AppDePruebas.crear();
-  }, 30000);
+  }, 60000);
   beforeEach(() => t.limpiar());
   afterAll(() => t?.cerrar());
 
@@ -248,13 +248,12 @@ describe('Ingreso: placa y QR', () => {
 
   it('E15 si Identidad no responde, el encargado recibe 503 y el conductor sigue', async () => {
     const { token } = await t.ingresarConQr('DEM-1234');
-    const url = process.env.IDENTIDAD_URL;
-    process.env.IDENTIDAD_URL = 'http://127.0.0.1:1';
+    t.identidadCaida = true;
     try {
       await t.encargado('get', '/entrada/en-espera').expect(503);
       await t.conductor('get', '/conductor/estancia', token).expect(200);
     } finally {
-      process.env.IDENTIDAD_URL = url;
+      t.identidadCaida = false;
     }
   });
 });

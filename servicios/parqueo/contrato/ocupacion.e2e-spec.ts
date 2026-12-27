@@ -1,4 +1,3 @@
-import { OcupacionService } from '../src/estancias/ocupacion.service';
 import { AppDePruebas, ID_ENCARGADO } from './app-de-pruebas';
 
 type Punto = { x: number; y: number };
@@ -18,7 +17,7 @@ describe('Confirmación de ocupación', () => {
     )) {
       puntos[p.codigo] = { x: Number(p.coord_x), y: Number(p.coord_y) };
     }
-  }, 30000);
+  }, 60000);
   beforeEach(() => t.limpiar());
   afterAll(() => t?.cerrar());
 
@@ -294,8 +293,7 @@ describe('Confirmación de ocupación', () => {
     const aTiempo = await dentro('DEM-2222');
     await vencer(c.id);
 
-    await t.app.get(OcupacionService).liberarNoConfirmadas();
-    await t.app.get(OcupacionService).liberarNoConfirmadas();
+    await t.esperarTemporizador();
 
     expect(await fila(c.id)).toMatchObject({
       estado: 'ACTIVA',
@@ -325,6 +323,7 @@ describe('Confirmación de ocupación', () => {
   it('O12 vencido el tiempo no se confirma aunque el temporizador no haya corrido', async () => {
     const c = await dentro();
     await estacionar(c, 'B-12');
+    await t.esperarTemporizador(); // the next run is not due yet
     await vencer(c.id);
 
     await confirmar(c.token).expect(409);
@@ -340,7 +339,7 @@ describe('Confirmación de ocupación', () => {
     await confirmar(c.token).expect(200);
     await vencer(c.id);
 
-    await t.app.get(OcupacionService).liberarNoConfirmadas();
+    await t.esperarTemporizador();
 
     expect((await fila(c.id)).ocupacion).toBe('CONFIRMADA');
     expect(await estadoPuesto('B-12')).toBe('OCUPADO');
@@ -349,7 +348,7 @@ describe('Confirmación de ocupación', () => {
   it('O14 el encargado registra el puesto real y la alerta queda resuelta (RN-01, RNF-09)', async () => {
     const c = await dentro();
     await vencer(c.id);
-    await t.app.get(OcupacionService).liberarNoConfirmadas();
+    await t.esperarTemporizador();
 
     const { body } = await manual(c.id, 'C-03').expect(200);
 

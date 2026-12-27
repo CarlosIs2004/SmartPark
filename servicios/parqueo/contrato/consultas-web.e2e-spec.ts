@@ -9,7 +9,7 @@ describe('Consultas para la web', () => {
     [{ id_zona: bloqueB }] = await t.db.query(
       `SELECT id_zona FROM zona WHERE nombre = 'Bloque B'`,
     );
-  }, 30000);
+  }, 60000);
   beforeEach(() => t.limpiar());
   afterAll(() => t?.cerrar());
 

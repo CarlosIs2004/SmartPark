@@ -1,4 +1,3 @@
-import { ReservasService } from '../src/estancias/reservas.service';
 import { AppDePruebas } from './app-de-pruebas';
 
 describe('Asignación y reserva del puesto', () => {
@@ -14,7 +13,7 @@ describe('Asignación y reserva del puesto', () => {
         z.id_zona,
       ]),
     );
-  }, 30000);
+  }, 60000);
   beforeEach(() => t.limpiar());
   afterAll(() => t?.cerrar());
 
@@ -180,7 +179,7 @@ describe('Asignación y reserva del puesto', () => {
     await vencer(vencida.id);
     await vencer(activa.id);
 
-    await t.app.get(ReservasService).cancelarVencidas();
+    await t.esperarTemporizador();
 
     expect(await estancia(vencida.id)).toMatchObject({
       estado: 'CANCELADA',
@@ -202,6 +201,7 @@ describe('Asignación y reserva del puesto', () => {
   it('A09 la talanquera no se levanta con la reserva vencida aunque el temporizador no haya corrido', async () => {
     const { id, token } = await t.ingresarConQr('DEM-1234');
     await elegir(token, 'Bloque B').expect(200);
+    await t.esperarTemporizador(); // the next run is not due yet
     await vencer(id);
 
     const { body } = await levantarTalanquera(id).expect(409);
