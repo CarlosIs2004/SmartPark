@@ -52,6 +52,12 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | GET | `/conductor/estancia` | Conductor. Su estancia |
 | POST | `/conductor/placa-incorrecta` | Conductor. «Esta no es mi placa» desde el celular |
 
+## Plano de Mapas
+
+Con `MAPAS_URL`, Parqueo toma de Mapas el plano y el orden de cercanía. Lo carga al arrancar, guarda la última copia en memoria y la renueva como máximo cada 30 segundos, al recibir pedidos. Si Mapas deja de responder, sigue asignando puestos con esa copia. Solo responde 503 si nunca pudo cargarla. La copia se pierde al reiniciar Parqueo.
+
+Sin `MAPAS_URL` usa el plano de su propia base.
+
 ## Acceso
 
 Todas las rutas protegidas usan `Authorization: Bearer <token>`.
