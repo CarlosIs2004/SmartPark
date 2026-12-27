@@ -9,7 +9,6 @@ import {
 import { ProveedorAviso } from './comun/Aviso';
 import { RequiereEncargado } from './comun/SesionEncargado';
 import { AbrirQr } from './conductor/AbrirQr';
-import { Inicio } from './conductor/Inicio';
 import { PaginaEstancia } from './conductor/PaginaEstancia';
 import { Cuenta } from './cuenta/Cuenta';
 import { PantallaEntrada } from './entrada/PantallaEntrada';
@@ -23,7 +22,8 @@ const ConEncargado = () => (
 );
 
 const router = createBrowserRouter([
-  { path: '/', element: <Inicio /> },
+  // The root is the attendant's: drivers arrive only through the entrance QR.
+  { path: '/', element: <Navigate to="/panel" replace /> },
   { path: '/c', element: <AbrirQr /> },
   { path: '/estancia', element: <PaginaEstancia /> },
   { path: '/cuenta', element: <Cuenta /> },

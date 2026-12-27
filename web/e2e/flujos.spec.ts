@@ -71,7 +71,14 @@ test('conductor ocasional: entrada, puesto, confirmación, pago y salida', async
   ).toBeVisible();
   expect(movil.url()).not.toContain('#');
   await expect(movil.locator('.placa-texto')).toHaveText(placa);
+  // The monthly driver reaches the account only from the QR access.
+  await expect(
+    movil.getByRole('link', { name: 'Ver mi mensualidad' }),
+  ).toHaveAttribute('href', '/cuenta');
   await movil.getByRole('button', { name: 'Bloque A' }).click();
+  await expect(
+    movil.getByRole('link', { name: 'Ver mi mensualidad' }),
+  ).toHaveAttribute('href', '/cuenta');
   const puesto = (await movil
     .locator('.puesto-asignado strong')
     .textContent())!;
@@ -235,6 +242,9 @@ test('conductor mensual: verifica su cuenta y ve su mensualidad', async ({
   await expect(
     movil.getByRole('heading', { name: 'Hola, sinverificar' }),
   ).toBeVisible();
+  await expect(
+    movil.getByRole('link', { name: 'Volver a mi estancia' }),
+  ).toHaveAttribute('href', '/estancia');
 
   // The attendant registers the pass for the verified account (RF-21).
   await panel.reload();
@@ -264,6 +274,20 @@ test('un acceso que no es de la estancia no muestra datos (CP-06)', async ({
     page.getByText('Acceso no válido', { exact: true }),
   ).toBeVisible();
   expect(page.url()).not.toContain('token-que-no-existe');
+  await expect(page.getByRole('link', { name: 'Ir al inicio' })).toHaveCount(0);
   await page.goto('/estancia');
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/estancia$/);
+  await expect(
+    page.getByText('Escanee el código de la entrada', { exact: true }),
+  ).toBeVisible();
+});
+
+test('la raíz solo muestra el acceso del encargado', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/panel$/);
+  await expect(
+    page.getByRole('heading', { name: 'Acceso del encargado' }),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0);
+  await expect(page.getByText(/conductor mensual/i)).toHaveCount(0);
 });
