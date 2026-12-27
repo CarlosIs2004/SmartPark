@@ -11,7 +11,7 @@ export const Movil = ({
 }) => (
   <div className="pagina movil">
     <header className="barra">
-      <Link to="/" aria-label="SmartPark, inicio">
+      <Link to="/estancia" aria-label="SmartPark, mi estancia">
         <img src="/icono.svg" alt="" width="34" height="34" />
         <span className="marca">SmartPark</span>
       </Link>

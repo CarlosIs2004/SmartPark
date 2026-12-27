@@ -133,8 +133,8 @@ function Ingreso({ alEntrar }: { alEntrar: (s: Sesion) => void }) {
         El encargado registra a los conductores mensuales. Si aún no tiene
         cuenta, solicítela en el parqueadero.
       </p>
-      <Link className="enlace" to="/">
-        Volver al inicio
+      <Link className="enlace" to="/estancia">
+        Volver a mi estancia
       </Link>
     </Movil>
   );
@@ -290,8 +290,8 @@ function MiCuenta({ sesion, salir }: { sesion: Sesion; salir: () => void }) {
           destino y recibir su puesto, igual que un conductor ocasional.
         </p>
       </section>
-      <Link className="enlace" to="/">
-        Volver al inicio
+      <Link className="enlace" to="/estancia">
+        Volver a mi estancia
       </Link>
     </Movil>
   );

@@ -41,10 +41,10 @@ Tests: `npm test` (Vitest) and `npm run test:e2e` (Playwright, installed Chrome)
 - src/comun/: hooks.ts (`useConsulta` polls, `useAccion` runs one action and shows its error, `useAhora`), Aviso.tsx (`ProveedorAviso`, must wrap the app), Piezas.tsx (Barra, Nota, Etiqueta, Campo, Dato), formato.ts (aHora, aFecha, aDinero, cuentaRegresiva, leerDinero), textos.ts (names of reports and their states), SesionEncargado.tsx (`RequiereEncargado`, `useEncargado`, `useDelEncargado`, `useAccionEncargado`; includes the P-10 login).
 - src/mapa/: geometria.ts (routes and distances; 4.4 units = 1 m), Plano.tsx (SVG; `placas` prop is for the panel, `alTocar` to pick a spot).
 - src/entrada/: PantallaEntrada.tsx, Qr.tsx (`data-enlace` holds the link, for the tests).
-- src/conductor/: Inicio, AbrirQr, PaginaEstancia, Confirmacion, Estacionado, Novedades, Flechas, Movil, acceso.ts (QR token in localStorage).
+- src/conductor/: AbrirQr, PaginaEstancia, Confirmacion, Estacionado, Novedades, Flechas, Movil, acceso.ts (QR token in localStorage).
 
 ### Next steps, in order
-1. src/main.tsx: `ProveedorAviso` > router. Routes: / Inicio, /c AbrirQr, /estancia PaginaEstancia, /cuenta (W6), /entrada PantallaEntrada and /panel/* inside `RequiereEncargado`, any other -> /.
+1. src/main.tsx: `ProveedorAviso` > router. Routes: / -> /panel (attendant login only), /c AbrirQr, /estancia PaginaEstancia ("Ver mi mensualidad" -> /cuenta; without access: "Escanee el código de la entrada"), /cuenta (W6, back to /estancia), /entrada PantallaEntrada and /panel/* inside `RequiereEncargado`, any other -> /.
 2. src/estilos.css for the class names already used. Prototype tokens: navy #0F2A4A, blue #1565C0, green #2E7D32, red #C62828, background #F4F6F9; spots available #C8E6C9, reserved #FFE08A, occupied #F4B4B0; cards radius 16, side menu 236 px, Inter/Segoe UI. The driver screens are phone width.
 3. W5 tabs:
    - Panel general (P-09): counters, map with plates, stays, incidents (PENDIENTE -> revisar, then resolver with a solution), register the real spot, last actions.
