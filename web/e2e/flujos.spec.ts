@@ -210,37 +210,90 @@ test('placa corregida, vehículo sin celular y salida manual de un vehículo sin
   await oficina.close();
 });
 
-test('conductor mensual: verifica su cuenta y ve su mensualidad', async ({
+/** P-08 and P-10: the holder of a new account defines the password. */
+async function activarCuenta(pagina: Page, usuario: string) {
+  await pagina.getByRole('button', { name: /Primer ingreso/ }).click();
+  await pagina.getByLabel('Usuario').fill(usuario);
+  await pagina.getByLabel(/Contraseña nueva/).fill('ClaveNueva2026');
+  await pagina.getByLabel('Código de verificación').fill('000000');
+  await pagina.getByRole('button', { name: 'Activar e ingresar' }).click();
+  await expect(
+    pagina.getByText(/Código incorrecto, vencido o ya usado/),
+  ).toBeVisible();
+  await pagina.getByLabel('Código de verificación').fill('123456');
+  await pagina.getByRole('button', { name: 'Activar e ingresar' }).click();
+}
+
+const usuarioNuevo = (prefijo: string) =>
+  `${prefijo}${Date.now().toString(36)}`;
+
+test('cuentas de encargado: crear, activar y deshabilitar (RF-24, CP-16)', async ({
   browser,
-  request,
 }) => {
-  await request.post('http://127.0.0.1:3000/pruebas/reiniciar');
+  const usuario = usuarioNuevo('enc');
+  const oficina = await browser.newContext();
+  const panel = await entrarAlPanel(oficina);
+  await panel.getByRole('link', { name: /Cuentas de encargado/ }).click();
+  await expect(panel.getByRole('row', { name: /^encargado01 / })).toContainText(
+    'Su cuenta',
+  );
+  await panel.getByLabel('Nombres').fill('Luis');
+  await panel.getByLabel('Apellidos').fill('Vera');
+  await panel.getByLabel('Usuario').fill(usuario);
+  await panel.getByLabel('Correo').fill(`${usuario}@smartpark.test`);
+  await panel.getByRole('button', { name: 'Crear cuenta' }).click();
+  const fila = panel.getByRole('row', { name: new RegExp(`^${usuario} `) });
+  await expect(fila).toContainText('Pendiente de activación');
+
+  const otra = await browser.newContext();
+  const nuevo = await otra.newPage();
+  await nuevo.goto('/panel');
+  await activarCuenta(nuevo, usuario);
+  await expect(
+    nuevo.getByRole('heading', { name: 'Panel general' }),
+  ).toBeVisible();
+
+  await expect(fila).toContainText('Habilitada', { timeout: 15_000 });
+  await fila.getByRole('button', { name: 'Deshabilitar' }).click();
+  await expect(fila).toContainText('Deshabilitada');
+  await expect(panel.locator('.registro')).toContainText(
+    `encargado01 deshabilitó la cuenta ${usuario}`,
+  );
+  // The open session ends and the account cannot sign in again.
+  await expect(
+    nuevo.getByRole('heading', { name: 'Acceso del encargado' }),
+  ).toBeVisible();
+  await nuevo.getByLabel('Usuario').fill(usuario);
+  await nuevo.getByLabel('Contraseña').fill('ClaveNueva2026');
+  await nuevo.getByRole('button', { name: 'Ingresar', exact: true }).click();
+  await expect(nuevo.getByText('Credenciales inválidas')).toBeVisible();
+  await otra.close();
+  await oficina.close();
+});
+
+test('conductor mensual: el encargado lo registra, activa su cuenta y ve su mensualidad', async ({
+  browser,
+}) => {
+  const usuario = usuarioNuevo('men');
   const placa = placaNueva();
   const oficina = await browser.newContext();
   const panel = await entrarAlPanel(oficina);
   await panel.getByRole('link', { name: /Conductores mensuales/ }).click();
-  await expect(
-    panel.getByRole('row', { name: /^sinverificar Leo Ruiz/ }),
-  ).toContainText('Sin verificar');
+  await panel.getByLabel('Nombres').fill('Ana');
+  await panel.getByLabel('Apellidos').fill('Paz');
+  await panel.getByLabel('Usuario', { exact: true }).fill(usuario);
+  await panel.getByLabel('Correo').fill(`${usuario}@smartpark.test`);
+  await panel.getByLabel('Identificación (ficticia)').fill(`FIC-${usuario}`);
+  await panel.getByRole('button', { name: 'Registrar conductor' }).click();
+  const fila = panel.getByRole('row', { name: new RegExp(`^${usuario} `) });
+  await expect(fila).toContainText('Sin verificar');
+  await expect(fila).toContainText(`FIC-${usuario}`);
 
-  // P-08 on the phone: the account is not verified yet.
   const { contexto: telefono, pagina: movil } = await celular(browser);
   await movil.goto('/cuenta');
-  await movil.getByLabel('Usuario').fill('sinverificar');
-  await movil.getByLabel('Contraseña').fill('smartpark1');
-  await movil.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await activarCuenta(movil, usuario);
   await expect(
-    movil.getByRole('heading', { name: 'Verifique su cuenta' }),
-  ).toBeVisible();
-  await movil.getByLabel('Código de verificación').fill('000000');
-  await movil.getByRole('button', { name: 'Verificar e ingresar' }).click();
-  await expect(
-    movil.getByText(/Código incorrecto, vencido o ya usado/),
-  ).toBeVisible();
-  await movil.getByLabel('Código de verificación').fill('123456');
-  await movil.getByRole('button', { name: 'Verificar e ingresar' }).click();
-  await expect(
-    movil.getByRole('heading', { name: 'Hola, sinverificar' }),
+    movil.getByRole('heading', { name: `Hola, ${usuario}` }),
   ).toBeVisible();
   await expect(
     movil.getByRole('link', { name: 'Volver a mi estancia' }),
@@ -249,10 +302,10 @@ test('conductor mensual: verifica su cuenta y ve su mensualidad', async ({
   // The attendant registers the pass for the verified account (RF-21).
   await panel.reload();
   await panel
-    .getByRole('row', { name: /^sinverificar Leo Ruiz/ })
+    .getByRole('row', { name: new RegExp(`^${usuario} `) })
     .getByRole('button', { name: 'Registrar mensualidad' })
     .click();
-  await panel.getByLabel('Placa').fill(placa);
+  await panel.getByLabel('Placa', { exact: true }).fill(placa);
   await panel.getByRole('button', { name: 'Registrar y cobrar' }).click();
   await expect(panel.getByText('Mensualidad registrada.')).toBeVisible();
   await expect(

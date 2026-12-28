@@ -1,45 +1,37 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
-import { MailService } from '../src/auth/mail.service';
+import { levantar, sembrarEncargado } from './entorno';
 
 describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
   let app: INestApplication;
   let db: DataSource;
-  let codigoRecibido = '';
+  let correos: Map<string, string>;
+  let encargado = '';
   const sufijo = randomUUID().slice(0, 8);
   const username = `lab_${sufijo}`;
   const identificacion = `L04-${sufijo}`;
   const password = 'ClaveSegura2026!';
   const datos = {
     nombres: 'Ana', apellidos: 'Prueba', identificacion,
-    correo: 'ana@example.test', username, password,
+    correo: `ana_${sufijo}@example.test`, username,
   };
   let accessToken = '';
+  const registrar = (cuerpo: object) =>
+    request(app.getHttpServer()).post('/cuentas/conductores')
+      .set('Authorization', `Bearer ${encargado}`).send(cuerpo);
 
   beforeAll(async () => {
-    if (process.env.DB_NAME !== 'biblioteca_test') {
-      throw new Error('Protección: ejecutar SOLO contra DB_NAME=biblioteca_test');
-    }
-    // Importación diferida: primero se confirma el nombre de BD de pruebas.
-    const { AppModule } = await import('../src/app.module.js');
-    const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(MailService)
-      .useValue({ enviarCodigo: async (_correo: string, codigo: string) => { codigoRecibido = codigo; } })
-      .compile();
-    app = module.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-    await app.init();
-    db = app.get(DataSource);
+    ({ app, db, correos } = await levantar());
+    encargado = (await sembrarEncargado(app, db, `enc_${sufijo}`)).token;
   });
 
   afterAll(async () => { if (app) await app.close(); });
 
   it('I01 registro crea 3 entidades y prepara un correo', async () => {
-    await request(app.getHttpServer()).post('/auth/registro').send(datos).expect(201);
-    expect(codigoRecibido).toMatch(/^\d{6}$/);
+    await registrar(datos).expect(201);
+    expect(correos.get(datos.correo)).toMatch(/^\d{6}$/);
     const filas: Array<{ id_persona: string; id_usuario: string; id_rol: string }> = await db.query(
       `SELECT p.id_persona, u.id_usuario, ur.id_rol
        FROM persona p JOIN usuario u ON u.id_persona=p.id_persona
@@ -49,7 +41,7 @@ describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
   });
 
   it('I02 rechaza usuario duplicado (HTTP 409)', async () => {
-    await request(app.getHttpServer()).post('/auth/registro').send(datos).expect(409);
+    await registrar(datos).expect(409);
   });
 
   it('I03 fallo interno revierte Persona + Usuario + UsuarioRol', async () => {
@@ -62,8 +54,7 @@ describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
       FOR EACH ROW EXECUTE FUNCTION lab04_fallar_rol()`);
     const otraId = `ERR-${randomUUID().slice(0, 8)}`;
     try {
-      await request(app.getHttpServer()).post('/auth/registro')
-        .send({ ...datos, identificacion: otraId, username: `err_${sufijo}` })
+      await registrar({ ...datos, identificacion: otraId, username: `err_${sufijo}` })
         .expect(500);
       const filas: Array<{ total: string }> = await db.query(
         'SELECT COUNT(*) AS total FROM persona WHERE identificacion=$1', [otraId]);
@@ -80,11 +71,12 @@ describe('Lab04: integración + HTTP + PostgreSQL de pruebas', () => {
   });
 
   it('I05 código incorrecto falla; código correcto activa la cuenta', async () => {
+    const codigoRecibido = correos.get(datos.correo)!;
     const falso = codigoRecibido === '999999' ? '999998' : '999999';
     await request(app.getHttpServer()).post('/auth/verificar')
-      .send({ username, codigo: falso }).expect(400);
+      .send({ username, codigo: falso, password }).expect(400);
     await request(app.getHttpServer()).post('/auth/verificar')
-      .send({ username, codigo: codigoRecibido }).expect(201);
+      .send({ username, codigo: codigoRecibido, password }).expect(201);
     const filas: Array<{ correo_verificado: boolean }> = await db.query(
       'SELECT correo_verificado FROM usuario WHERE username=$1', [username]);
     expect(filas[0].correo_verificado).toBe(true);

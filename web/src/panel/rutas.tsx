@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router';
 import { Configuracion } from './Configuracion';
+import { Encargados } from './Encargados';
 import { General } from './General';
 import { Mensuales } from './Mensuales';
 import { Pagos } from './Pagos';
@@ -17,6 +18,7 @@ export const RUTAS_PANEL: RouteObject = {
     { path: 'pagos', element: <Pagos /> },
     { path: 'salidas', element: <Salidas /> },
     { path: 'mensuales', element: <Mensuales /> },
+    { path: 'encargados', element: <Encargados /> },
     { path: 'simulacion', element: <Simulacion /> },
     { path: 'configuracion', element: <Configuracion /> },
   ],

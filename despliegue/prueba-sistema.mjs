@@ -1,7 +1,8 @@
 // System test of the backend: the three microservices (Identidad, Parqueo,
 // Mapas) running together, as docker compose starts them, over HTTP.
 // node despliegue/prueba-sistema.mjs
-// IDENTIDAD_URL (:3000), PARQUEO_URL (:3001) and MAPAS_URL (:3002) on 127.0.0.1.
+// IDENTIDAD_URL (:3000), PARQUEO_URL (:3001), MAPAS_URL (:3002) and
+// CORREO_URL (:8025, Mailpit) on 127.0.0.1.
 // Uses the demo accounts of despliegue/identidad/90_cuentas_demo.sql.
 // Each service has its own detailed tests; this one checks the contract
 // between them and one complete stay, the way the demo will run it.
@@ -9,6 +10,7 @@
 const IDENTIDAD = process.env.IDENTIDAD_URL ?? 'http://127.0.0.1:3000';
 const PARQUEO = process.env.PARQUEO_URL ?? 'http://127.0.0.1:3001';
 const MAPAS = process.env.MAPAS_URL ?? 'http://127.0.0.1:3002';
+const CORREO = process.env.CORREO_URL ?? 'http://127.0.0.1:8025';
 const CLAVE = 'smartpark1';
 const placa = `SIS-${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -153,6 +155,25 @@ comprobar(
   'El conductor mensual ve su mensualidad vigente',
   propias.estado === 200 && propias.datos.some((m) => m.placa === placaMensual && m.vigente),
 );
+
+// RF-24 (CP-16): an attendant creates another one, who defines the password with
+// the code of the e-mail and works in Parqueo until the account is disabled.
+const nuevo = `enc_${Date.now().toString(36)}`;
+const cuenta = { nombres: 'Luis', apellidos: 'Vera', username: nuevo, correo: `${nuevo}@smartpark.test` };
+comprobar('RF-24 sin sesión no se crean cuentas', (await pedir(IDENTIDAD, '/cuentas/encargados', { metodo: 'POST', cuerpo: cuenta })).estado === 401);
+const creada = await pedir(IDENTIDAD, '/cuentas/encargados', { metodo: 'POST', token: encargado, cuerpo: cuenta });
+exigir('RF-24 cuenta creada, pendiente de activación', creada.datos?.estado === 'PENDIENTE' && creada.datos.correo_enviado, `HTTP ${creada.estado}`);
+const correo = await pedir(CORREO, `/view/latest.txt?query=${encodeURIComponent(`to:"${cuenta.correo}"`)}`);
+const codigo = /Código: (\d{6})/.exec(correo.datos)?.[1];
+exigir('RF-19 el código llega al correo simulado', codigo);
+const activada = await pedir(IDENTIDAD, '/auth/verificar', { metodo: 'POST', cuerpo: { username: nuevo, codigo, password: 'ClaveNueva2026' } });
+exigir('RF-24 el titular define su contraseña', activada.estado < 300, `HTTP ${activada.estado}`);
+const entrarNuevo = () => pedir(IDENTIDAD, '/auth/login', { metodo: 'POST', cuerpo: { username: nuevo, password: 'ClaveNueva2026' } });
+const tokenNuevo = (await entrarNuevo()).datos?.access_token;
+comprobar('RF-24 la cuenta activada opera en Parqueo', (await pedir(PARQUEO, '/encargado/estancias', { token: tokenNuevo })).estado === 200);
+await pedir(IDENTIDAD, `/cuentas/${creada.datos.id_usuario}/estado`, { metodo: 'PATCH', token: encargado, cuerpo: { habilitada: false } });
+comprobar('RF-24 deshabilitada, su sesión deja de servir en Parqueo', (await pedir(PARQUEO, '/encargado/estancias', { token: tokenNuevo })).estado === 401);
+comprobar('RF-24 deshabilitada, no inicia sesión', (await entrarNuevo()).estado === 401);
 
 // RNF-09: actions logged, the simulated ones marked as such.
 const auditoria = await enc('/encargado/auditoria');

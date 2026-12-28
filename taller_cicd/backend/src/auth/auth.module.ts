@@ -32,5 +32,6 @@ import { RolesGuard } from './roles.guard';
   controllers: [AuthController],
   providers: [AuthService, CodigoService, MailService, JwtStrategy, RolesGuard,
     { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  exports: [AuthService],
 })
 export class AuthModule {}

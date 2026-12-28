@@ -1,16 +1,8 @@
 import { pedir } from './cliente';
-import type { Cuenta, Perfil } from './tipos';
+import type { CambioCuenta, Cuenta, Perfil } from './tipos';
 
 const raiz = '/identidad/auth';
-
-export interface Registro {
-  nombres: string;
-  apellidos: string;
-  identificacion: string;
-  correo: string;
-  username: string;
-  password: string;
-}
+const raizCuentas = '/identidad/cuentas';
 
 export const identidad = {
   login: (username: string, password: string) =>
@@ -19,18 +11,34 @@ export const identidad = {
       cuerpo: { username, password },
     }),
   perfil: (token: string) => pedir<Perfil>(`${raiz}/perfil`, { token }),
-  verificar: (username: string, codigo: string) =>
+  verificar: (username: string, codigo: string, password: string) =>
     pedir<{ mensaje: string }>(`${raiz}/verificar`, {
       metodo: 'POST',
-      cuerpo: { username, codigo },
+      cuerpo: { username, codigo, password },
     }),
   reenviar: (username: string) =>
     pedir<{ mensaje: string }>(`${raiz}/reenviar`, {
       metodo: 'POST',
       cuerpo: { username },
     }),
-  registrar: (cuerpo: Registro) =>
-    pedir<{ mensaje: string }>(`${raiz}/registro`, { metodo: 'POST', cuerpo }),
   cuentas: (token: string) =>
     pedir<Cuenta[]>(`${raiz}/admin/usuarios`, { token }),
+  crearCuenta: (
+    token: string,
+    tipo: 'encargados' | 'conductores',
+    cuerpo: object,
+  ) =>
+    pedir<{ correo_enviado: boolean }>(`${raizCuentas}/${tipo}`, {
+      metodo: 'POST',
+      token,
+      cuerpo,
+    }),
+  cambiarEstado: (token: string, id: string, habilitada: boolean) =>
+    pedir(`${raizCuentas}/${id}/estado`, {
+      metodo: 'PATCH',
+      token,
+      cuerpo: { habilitada },
+    }),
+  auditoria: (token: string) =>
+    pedir<CambioCuenta[]>(`${raizCuentas}/auditoria`, { token }),
 };

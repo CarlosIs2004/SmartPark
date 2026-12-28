@@ -160,4 +160,18 @@ export interface Cuenta {
   correo_verificado: boolean;
   nombres: string;
   apellidos: string;
+  identificacion: string;
+  correo: string;
+  telefono: string | null;
+  estado: EstadoCuenta;
+  roles: string[];
+}
+export type EstadoCuenta = 'PENDIENTE' | 'HABILITADA' | 'DESHABILITADA';
+/** Change to an account, stored by Identidad (RNF-09). */
+export interface CambioCuenta {
+  id_registro: string;
+  fecha_hora: string;
+  accion: string;
+  autor: string;
+  cuenta: string;
 }

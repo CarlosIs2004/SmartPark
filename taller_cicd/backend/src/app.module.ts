@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { PersonaModule } from './persona/persona.module';
+import { CuentasModule } from './cuentas/cuentas.module';
 import { RolModule } from './rol/rol.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -43,6 +44,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PersonaModule,
     RolModule,
     AuthModule,
+    CuentasModule,
   ],
   controllers: [AppController],
   providers: [AppService],

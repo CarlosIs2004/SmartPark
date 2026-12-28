@@ -19,6 +19,7 @@ services:
       - ./taller_cicd/database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./taller_cicd/database/02_roles.sql:/docker-entrypoint-initdb.d/02_roles.sql:ro
       - ./taller_cicd/database/03_auth.sql:/docker-entrypoint-initdb.d/03_auth.sql:ro
+      - ./taller_cicd/database/04_cuentas.sql:/docker-entrypoint-initdb.d/04_cuentas.sql:ro
       - ./despliegue/identidad/90_cuentas_demo.sql:/docker-entrypoint-initdb.d/90_cuentas_demo.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U identidad -d identidad_db"]

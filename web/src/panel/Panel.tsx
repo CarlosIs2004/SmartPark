@@ -32,6 +32,7 @@ const PESTANAS = [
     codigo: 'P-06',
   },
   { a: '/panel/mensuales', texto: 'Conductores mensuales', codigo: 'RF-21' },
+  { a: '/panel/encargados', texto: 'Cuentas de encargado', codigo: 'P-11' },
   { a: '/panel/simulacion', texto: 'Simulación de eventos', codigo: 'RF-20' },
   { a: '/panel/configuracion', texto: 'Configuración', codigo: 'RF-17' },
 ] as const;
