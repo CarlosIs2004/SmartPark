@@ -54,6 +54,11 @@ class EncargadoController {
         return pagos.estanciasDentro();
     }
 
+    @GetMapping("/estancias/{id}/imagenes")
+    Imagenes.DeEstancia imagenes(@PathVariable UUID id) {
+        return salida.imagenes(id);
+    }
+
     @PostMapping("/contingencia")
     @ResponseStatus(HttpStatus.CREATED)
     VistaEstancia cargarContingencia(

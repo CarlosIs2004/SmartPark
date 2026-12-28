@@ -41,6 +41,8 @@ La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y l
 | POST | `/encargado/estancias/:id/liquidacion` | Encargado. Calcula el cobro y detiene el tiempo en ese momento |
 | POST | `/encargado/estancias/:id/pagos` | Encargado. Confirma el pago: `{ "monto": 2, "metodo": "EFECTIVO", "referencia": "…" }` (`EFECTIVO`, `TARJETA` o `TRANSFERENCIA`) |
 | POST | `/simulacion/lectura-salida` | Encargado. Simula la cámara de salida: `{ "placa": "DEM-1234" }`. Si todo está en orden, cierra la estancia |
+| POST | `/simulacion/imagen-salida` | Encargado. Imagen de salida de un vehículo sin placa: `{ "id_estancia": "…", "imagen": "…" }` |
+| GET | `/encargado/estancias/:id/imagenes` | Encargado. Imágenes de la estancia: `{ "entrada": "…", "salida": null }` |
 | POST | `/encargado/estancias/:id/salida` | Encargado. Salida manual: `{ "motivo": "…", "qr_verificado": true, "imagen_verificada": true, "descripcion_verificada": true }` |
 | POST | `/encargado/contingencia` | Encargado. Carga un registro de la planilla: `{ "placa": "DEM-1234", "codigo_puesto": "C-03", "fecha_hora_ingreso": "2026-12-14T08:30:00-05:00" }` |
 | GET | `/configuracion` | Encargado. Tarifa, tiempos y radio de ubicación |
@@ -100,6 +102,13 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 - Si está vigente al ingresar, la estancia queda como `es_mensual` y sale sin cobro. Si vence durante la estancia, se cobra solo el tiempo posterior.
 - Los pagos con `TARJETA` o `TRANSFERENCIA` exigen `referencia`, aquí y en el cobro por estancia.
 
+## Imágenes de las cámaras
+
+- `lectura-entrada` y `lectura-salida` aceptan un campo opcional `imagen`: un JPEG en base64 de hasta 67 KB. Sin él, la lectura es solo texto.
+- La imagen de entrada sirve para corregir la placa (RF-02). La de una salida rechazada queda para que el encargado la revise.
+- Si un vehículo con identificador provisional tiene imagen de ingreso, su salida manual exige también la de salida (RF-11). Quien compara las dos es el encargado.
+- Solo el encargado las ve. Se borran cuando la estancia se cierra o se cancela.
+
 ## Novedades
 
 - Tipos: `PUESTO_OCUPADO`, `PUESTO_DANADO`, `PUESTO_MAL_ASIGNADO`, `UBICACION_NO_VALIDADA` y `OTRO`. La observación es obligatoria (máximo 300 caracteres).
@@ -120,7 +129,7 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 
 ## Cambios en la base
 
-Los archivos de `database/` se aplican solo al crear el volumen. Después de agregar uno, recrear la base de desarrollo (se pierden sus datos):
+Los archivos de `database/` se aplican solo al crear el volumen. Una base existente que se quiera conservar necesita los archivos nuevos a mano: ver `Documents/CI_CD_SmartPark.md`. En desarrollo también se puede recrear (se pierden sus datos):
 
 ```bash
 docker compose down -v && docker compose up -d
