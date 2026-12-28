@@ -1,4 +1,6 @@
+import { Client } from 'pg';
 import { AppDePruebas, ID_ENCARGADO } from './app-de-pruebas';
+import { CONEXION } from './base-de-pruebas';
 
 const TIPOS = [
   'PUESTO_OCUPADO',
@@ -312,5 +314,185 @@ describe('Novedades del conductor', () => {
       )
       .expect(401);
     await t.http().post('/conductor/novedades').expect(401);
+  });
+
+  const releer = (placa: string) =>
+    t.encargado('post', '/simulacion/lectura-entrada', { placa });
+
+  it('N11 una placa que ya está dentro no vuelve a ingresar y alerta al encargado', async () => {
+    const c = await dentro();
+
+    const { body } = await releer('dem1234').expect(409);
+    expect(body.message).toBe('La placa ya tiene una estancia en curso');
+    await releer('DEM-1234').expect(409);
+
+    const abiertas = await incidencias();
+    expect(abiertas).toHaveLength(1);
+    expect(abiertas[0]).toMatchObject({
+      origen: 'SISTEMA',
+      tipo: 'PLACA_YA_DENTRO',
+      estado: 'PENDIENTE',
+      id_estancia: c.id,
+      placa: 'DEM-1234',
+      puesto: c.puesto,
+    });
+    expect(await t.db.query('SELECT * FROM estancia')).toHaveLength(1);
+    const registro = await t.db.query(
+      `SELECT * FROM registro_auditoria WHERE accion = 'INGRESO_RECHAZADO'`,
+    );
+    expect(registro).toHaveLength(1);
+    expect(registro[0]).toMatchObject({
+      id_afectado: c.id,
+      id_usuario: ID_ENCARGADO,
+      origen: 'SIMULADO',
+    });
+    // It is for the attendant: the driver did not report it.
+    expect(await mias(c.token)).toEqual([]);
+  });
+
+  it('N12 confirmar el puesto no cierra esa alerta; el encargado sí', async () => {
+    const c = await dentro();
+    await releer('DEM-1234').expect(409);
+    await manual(c.id, c.puesto).expect(200);
+
+    const [alerta] = await incidencias();
+    expect(alerta.tipo).toBe('PLACA_YA_DENTRO');
+    await resolver(alerta.id_incidencia).expect(200);
+    expect(await incidencias()).toEqual([]);
+    expect(await estadoPuesto(c.puesto)).toBe('OCUPADO');
+
+    await releer('DEM-1234').expect(409);
+    expect(await incidencias()).toHaveLength(1);
+  });
+
+  it('N13 con esa alerta abierta la salida es manual y la cierra; después puede volver a ingresar', async () => {
+    const c = await estacionado();
+    await releer('DEM-1234').expect(409);
+    await t
+      .encargado('post', `/encargado/estancias/${c.id}/liquidacion`)
+      .expect(200);
+    await t
+      .encargado('post', `/encargado/estancias/${c.id}/pagos`, {
+        monto: 1,
+        metodo: 'EFECTIVO',
+      })
+      .expect(200);
+    const { body } = await t
+      .encargado('post', '/simulacion/lectura-salida', { placa: 'DEM-1234' })
+      .expect(409);
+    expect(body.codigo).toBe('INCIDENCIA_PENDIENTE');
+    await t
+      .encargado('post', `/encargado/estancias/${c.id}/salida`, {
+        motivo: 'Vehículo revisado',
+      })
+      .expect(200);
+    expect(await incidencias()).toEqual([]);
+    await releer('DEM-1234').expect(201);
+    expect(await incidencias()).toEqual([]);
+  });
+
+  it('N14 no alerta si el vehículo aún no ingresó ni al corregir una placa a mano', async () => {
+    const enLaEntrada = await t.ingresarConQr('DEM-1111');
+    await t
+      .conductor('post', '/conductor/destino', enLaEntrada.token, {
+        id_zona: bloqueB,
+      })
+      .expect(200);
+    await releer('DEM-1111').expect(409);
+
+    await dentro('DEM-2222');
+    const { id_estancia } = await t.leerPlaca('???');
+    await t
+      .encargado('patch', `/entrada/${id_estancia}/placa`, {
+        placa: 'DEM-2222',
+      })
+      .expect(409);
+    expect(await incidencias()).toEqual([]);
+  });
+
+  it('N15 dos lecturas y una salida a la vez dejan un estado coherente', async () => {
+    for (let i = 0; i < 5; i++) {
+      const c = await estacionado(`DEM-300${i}`);
+      await t
+        .encargado('post', `/encargado/estancias/${c.id}/liquidacion`)
+        .expect(200);
+      await t
+        .encargado('post', `/encargado/estancias/${c.id}/pagos`, {
+          monto: 1,
+          metodo: 'EFECTIVO',
+        })
+        .expect(200);
+      const r = await Promise.all([
+        releer(`DEM-300${i}`),
+        t.encargado('post', `/encargado/estancias/${c.id}/salida`, {
+          motivo: 'Revisado',
+        }),
+        releer(`DEM-300${i}`),
+      ]);
+      expect(r.filter((x) => x.status >= 500)).toEqual([]);
+      expect(r[1].status).toBe(200);
+    }
+    expect(await incidencias()).toEqual([]);
+  });
+
+  it('N16 la alerta no se pierde si el puesto cambia mientras se lee la placa', async () => {
+    const c = await estacionado();
+    const mover = new Client(CONEXION);
+    await mover.connect();
+    try {
+      await mover.query('BEGIN');
+      // Like every operation: it locks the stay first and changes it later.
+      await mover.query(
+        'SELECT 1 FROM estancia WHERE id_estancia = $1 FOR UPDATE',
+        [c.id],
+      );
+      const lectura = releer('DEM-1234').then((r) => r);
+      // Until the reading waits for the stay that is being changed.
+      for (let i = 0; i < 100; i++) {
+        const [{ n }] = await t.db.query(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+           WHERE datname = 'parqueo_test' AND wait_event_type = 'Lock'`,
+        );
+        if (n > 0) break;
+        await new Promise((listo) => setTimeout(listo, 50));
+      }
+      await mover.query(
+        `UPDATE estancia SET id_puesto_ocupado =
+           (SELECT id_puesto FROM puesto WHERE codigo = 'C-06')
+         WHERE id_estancia = $1`,
+        [c.id],
+      );
+      await mover.query('COMMIT');
+      expect((await lectura).status).toBe(409);
+    } finally {
+      await mover.end();
+    }
+    const abiertas = await incidencias();
+    expect(abiertas).toHaveLength(1);
+    expect(abiertas[0]).toMatchObject({
+      tipo: 'PLACA_YA_DENTRO',
+      puesto: 'C-06',
+    });
+  });
+
+  it('N17 si el vehículo cambia de puesto, la alerta lo sigue y no se repite', async () => {
+    const c = await estacionado();
+    await releer('DEM-1234').expect(409);
+    await manual(c.id, 'C-06').expect(200);
+    await releer('DEM-1234').expect(409);
+
+    const abiertas = await incidencias();
+    expect(abiertas).toHaveLength(1);
+    expect(abiertas[0].puesto).toBe('C-06');
+  });
+
+  it('N18 si perdió su puesto sin confirmarlo, la alerta no señala uno ajeno', async () => {
+    const c = await dentro();
+    await releer('DEM-1234').expect(409);
+    await vencer(c.id);
+    const alerta = (await incidencias()).find(
+      (i: { tipo: string }) => i.tipo === 'PLACA_YA_DENTRO',
+    );
+    expect(alerta).toMatchObject({ puesto: null, placa: 'DEM-1234' });
   });
 });

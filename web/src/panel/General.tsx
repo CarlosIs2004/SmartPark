@@ -40,6 +40,12 @@ export function General() {
   return (
     <>
       <h1>Panel general</h1>
+      {mapa?.resumen.DISPONIBLE === 0 && (
+        <Nota tono="rojo" titulo="Parqueadero lleno">
+          No hay puestos disponibles. Las solicitudes nuevas se cierran en la
+          entrada y la talanquera no se levanta (RF-06).
+        </Nota>
+      )}
       <div className="kpis">
         <div className="kpi verde">
           <span>Disponibles</span>
@@ -257,7 +263,8 @@ function Alerta({
     <div className={`alerta ${tono}`}>
       <div className="fila">
         <b>
-          {INCIDENCIAS[i.tipo]} · {i.puesto}
+          {INCIDENCIAS[i.tipo]}
+          {i.puesto && ` · ${i.puesto}`}
         </b>
         <Etiqueta tono={i.estado === 'PENDIENTE' ? 'rojo' : 'ambar'}>
           {ESTADOS_INCIDENCIA[i.estado]}
@@ -269,6 +276,13 @@ function Alerta({
         {i.origen === 'CONDUCTOR' ? ' · reportada por el conductor' : ''}
       </div>
       {i.observacion && <div>«{i.observacion}»</div>}
+      {i.tipo === 'PLACA_YA_DENTRO' && (
+        <div>
+          Revise el vehículo de la entrada y el que está dentro
+          {i.puesto && ` (puesto ${i.puesto})`}: uno de los dos usa una placa
+          que no es la suya. Mientras tanto, la salida de esta placa es manual.
+        </div>
+      )}
       {estancia && estancia.ocupacion !== 'CONFIRMADA' && mapa && (
         <RegistrarPuesto estancia={estancia} mapa={mapa} />
       )}
@@ -338,7 +352,16 @@ function EnLaEntrada() {
   );
 
   let cuerpo;
-  if (!e || ['CANCELADA', 'CERRADA', 'ACTIVA', 'PAGADA'].includes(e.estado)) {
+  if (e?.motivo_cierre === 'PARQUEADERO_LLENO') {
+    cuerpo = (
+      <p>
+        La solicitud de <b>{e.placa}</b> se cerró: no quedan puestos.
+      </p>
+    );
+  } else if (
+    !e ||
+    ['CANCELADA', 'CERRADA', 'ACTIVA', 'PAGADA'].includes(e.estado)
+  ) {
     cuerpo = <p className="vacio-texto">No hay un vehículo esperando.</p>;
   } else if (e.estado === 'EN_ESPERA') {
     cuerpo = (

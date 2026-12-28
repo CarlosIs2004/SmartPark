@@ -116,6 +116,7 @@ Las coordenadas están en metros desde la esquina superior izquierda del plano.
 - `UBICACION_NO_VALIDADA` antes de confirmar: el puesto no se libera por tiempo. Se cierra sola si el encargado confirma el puesto; si la resuelve sin confirmarlo, el tiempo de reserva empieza de nuevo.
 - Conviene enviar `codigo_puesto`: evita que un doble toque se aplique al puesto nuevo.
 - Con una novedad o alerta abierta, la salida requiere autorización manual (RF-11).
+- `PLACA_YA_DENTRO` la crea el sistema cuando la cámara de entrada lee una placa que ya está dentro. El ingreso se rechaza. No se repite mientras esté abierta y muestra el puesto actual del vehículo. La cierran el encargado o la salida.
 
 ## Configuración y casos sin sistema
 
