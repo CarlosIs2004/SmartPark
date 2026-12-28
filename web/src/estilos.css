@@ -1091,6 +1091,35 @@ table.tabla {
 }
 
 /* RE-08: plate reader with the computer's camera */
+.foto {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  background: #2d3748;
+  border-radius: 14px;
+}
+.imagen-lista {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.imagen-lista .foto {
+  width: 140px;
+  border-radius: 8px;
+}
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+.fotos figure {
+  margin: 0;
+}
+.fotos figcaption {
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
 .lector-camara {
   margin: 0.5rem 0 1rem;
 }

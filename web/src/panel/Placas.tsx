@@ -1,7 +1,13 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ErrorApi } from '../api/cliente';
+import type { EnEspera } from '../api/tipos';
+import { Foto } from '../camara/Foto';
 import { Campo, Nota } from '../comun/Piezas';
-import { useAccionEncargado, useEncargado } from '../comun/SesionEncargado';
+import {
+  useAccionEncargado,
+  useDelEncargado,
+  useEncargado,
+} from '../comun/SesionEncargado';
 import { aHora } from '../comun/formato';
 import { useDatosPanel } from './Panel';
 import { Tarjeta } from './piezas';
@@ -22,16 +28,17 @@ export function Placas() {
       <div className="rejilla">
         <div>
           <Tarjeta titulo="Imagen captada por la cámara de entrada">
-            <div className="camara" style={{ height: 240 }}>
-              <span className={solicitud ? 'alerta' : ''}>
-                {solicitud
-                  ? '● Lectura dudosa o rechazada por el conductor'
-                  : '● Sin correcciones pendientes'}
-              </span>
-              <b className={solicitud?.placa_leida ? '' : 'sin-lectura'}>
-                {solicitud?.placa_leida || '—'}
-              </b>
-            </div>
+            {solicitud ? (
+              <ImagenDeEntrada
+                key={solicitud.id_estancia}
+                solicitud={solicitud}
+              />
+            ) : (
+              <div className="camara" style={{ height: 240 }}>
+                <span>● Sin correcciones pendientes</span>
+                <b className="sin-lectura">—</b>
+              </div>
+            )}
             <p className="menor">
               Primero lea la placa en la imagen; solo si no se distingue,
               acérquese a preguntar al conductor (RN-06).
@@ -92,6 +99,44 @@ export function Placas() {
           )}
         </div>
       </div>
+    </>
+  );
+}
+
+/** RF-02: the attendant reads the plate in the image of the entrance camera. */
+function ImagenDeEntrada({ solicitud }: { solicitud: EnEspera }) {
+  const { api } = useEncargado();
+  const id = solicitud.id_estancia;
+  const { datos } = useDelEncargado(
+    useCallback(() => api.imagenes(id), [api, id]),
+    60_000,
+  );
+  if (datos?.entrada) {
+    return (
+      <>
+        <Foto
+          imagen={datos.entrada}
+          texto={`Imagen de entrada de la solicitud ${solicitud.codigo}`}
+        />
+        <p>
+          La cámara leyó: <b>{solicitud.placa_leida || 'nada'}</b>
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="camara" style={{ height: 240 }}>
+        <span className="alerta">
+          ● Lectura dudosa o rechazada por el conductor
+        </span>
+        <b className={solicitud.placa_leida ? '' : 'sin-lectura'}>
+          {solicitud.placa_leida || '—'}
+        </b>
+      </div>
+      {datos && (
+        <p className="menor">Esta lectura llegó sin imagen de la cámara.</p>
+      )}
     </>
   );
 }
