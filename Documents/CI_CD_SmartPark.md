@@ -63,6 +63,12 @@ Una base de Identidad creada antes de esta versión necesita la tabla del regist
 docker compose exec -T db-identidad psql -U identidad -d identidad_db -v ON_ERROR_STOP=1 < taller_cicd/database/04_cuentas.sql
 ```
 
+Y una base de Parqueo creada antes necesita la tabla de las imágenes. Sin ella, no se pueden cerrar ni cancelar estancias:
+
+```bash
+docker compose exec -T db-parqueo psql -U parqueo -d parqueo_db -v ON_ERROR_STOP=1 < servicios/parqueo/database/10_imagenes.sql
+```
+
 ### Datos de prueba (opcional)
 
 Con `SEMILLA=1` en `.env`, la base de Parqueo se crea con datos de demostración (`servicios/parqueo/semilla/semilla.sql`): `mensual01` con la mensualidad vigente de `PBA-1234`, dos vehículos dentro (`PBA-1234` en A-02 y `PCC-7788` en B-12) y tres estancias cerradas y pagadas. Se carga solo al crear el volumen; para aplicarla a una base existente: `docker compose down -v && docker compose up -d` (se pierden los datos). Sin la variable, la base empieza vacía, como en el CI. `despliegue/prueba-sistema.mjs` espera la base vacía: no ejecutarla con la semilla.

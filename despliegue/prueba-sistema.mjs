@@ -85,9 +85,13 @@ comprobar(
 );
 
 // PR-01: entrance, QR, destination and spot.
-const lectura = await enc('/simulacion/lectura-entrada', { metodo: 'POST', cuerpo: { placa } });
+// Bytes that start like a JPEG: enough for Parqueo, which does not open them.
+const imagen = Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString('base64');
+const lectura = await enc('/simulacion/lectura-entrada', { metodo: 'POST', cuerpo: { placa, imagen } });
 exigir('RF-01 lectura simulada de la placa', lectura.estado < 300 && lectura.datos?.id_estancia, `HTTP ${lectura.estado}`);
 const id = lectura.datos.id_estancia;
+const imagenes = () => enc(`/encargado/estancias/${id}/imagenes`);
+comprobar('RF-02 la imagen de entrada queda con la estancia', (await imagenes()).datos?.entrada === imagen);
 const qr = await enc(`/entrada/${id}/qr`, { metodo: 'POST' });
 exigir('RF-03 QR emitido', qr.estado < 300 && qr.datos?.token);
 const conductor = (ruta, opciones = {}) => pedir(PARQUEO, `/conductor${ruta}`, { ...opciones, token: qr.datos.token });
@@ -141,6 +145,7 @@ exigir('RF-10 pago confirmado', pago.estado < 300, `HTTP ${pago.estado}`);
 const salida = await enc('/simulacion/lectura-salida', { metodo: 'POST', cuerpo: { placa } });
 exigir('RF-11 salida autorizada con la placa', salida.estado < 300, `HTTP ${salida.estado} ${salida.datos?.codigo ?? ''}`);
 comprobar('RF-12 el puesto vuelve a «Disponible» (CP-05)', (await estadoPuesto()) === 'DISPONIBLE');
+comprobar('Las imágenes se borran al cerrar la estancia', (await imagenes()).datos?.entrada === null);
 comprobar('RF-12 el QR queda revocado (CP-05)', (await conductor('/estancia')).estado === 401);
 
 // PR-05: monthly pass for a verified Identidad account (RF-21, RF-22).
