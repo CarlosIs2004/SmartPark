@@ -1,20 +1,23 @@
-import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { compare, hash } from 'bcryptjs';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, MoreThan, Repository } from 'typeorm';
 import { Persona } from '../persona/entities/persona.entity';
 import { Usuario } from './entities/usuario.entity';
-import { UsuarioRol } from '../rol/entities/usuario-rol.entity';
 import { VerificacionUsuario } from './entities/verificacion-usuario.entity';
-import { RegistroDto } from './dto/registro.dto';
 import { VerificarDto } from './dto/verificar.dto';
+import { registrarAccion } from '../cuentas/registro-cuenta';
 import { LoginDto } from './dto/login.dto';
 import { CodigoService } from './codigo.service';
 import { MailService } from './mail.service';
 
 // Access token lifetime: sign option and login response share this value.
 export const JWT_EXPIRES_IN = '30m';
+
+// Codes an account can receive in an hour. Each one allows 5 attempts, so without
+// this limit asking for new codes would allow guessing one.
+const CODIGOS_POR_HORA = 5;
 
 // Hash of a random value nobody knows; only used to equalize login timing.
 const HASH_FICTICIO = '$2b$12$3S1hET6Qe39V86hBDnqi6OGXZVDxdGysuahdj4E6A0O0BMW8PJn5q';
@@ -30,16 +33,19 @@ export class AuthService {
     private readonly mail: MailService,
   ) {}
 
-  private nuevaVerificacion(id_usuario: string, codigo: string): Partial<VerificacionUsuario> {
-    return {
+  /** Stores a new code, valid for 10 minutes, and returns it to be sent by e-mail. */
+  async nuevoCodigo(manager: EntityManager, id_usuario: string): Promise<string> {
+    const codigo = this.codigo.generar();
+    await manager.save(VerificacionUsuario, manager.create(VerificacionUsuario, {
       id_usuario, codigo_hash: this.codigo.resumen(codigo),
       vence_en: new Date(Date.now() + 10 * 60 * 1000), intentos: 0, usado: false,
-    };
+    }));
+    return codigo;
   }
 
-  private async enviar(destino: string, codigo: string): Promise<boolean> {
+  async enviarCodigo(destino: string, username: string, codigo: string): Promise<boolean> {
     try {
-      await this.mail.enviarCodigo(destino, codigo);
+      await this.mail.enviarCodigo(destino, username, codigo);
       return true;
     } catch (error) {
       this.logger.warn(`Correo no entregado; usar /auth/reenviar. Motivo: ${String(error)}`);
@@ -47,74 +53,39 @@ export class AuthService {
     }
   }
 
-  async registrar(dto: RegistroDto) {
-    const codigo = this.codigo.generar();
-    let id_usuario: string;
-    try {
-      id_usuario = await this.db.transaction(async (manager) => {
-        if (await manager.findOne(Persona, { where: { identificacion: dto.identificacion } })) {
-          throw new ConflictException('Identificación ya registrada');
-        }
-        if (await manager.findOne(Usuario, { where: { username: dto.username } })) {
-          throw new ConflictException('Nombre de usuario no disponible');
-        }
-        const roles: Array<{ id_rol: string }> = await manager.query(
-          'SELECT id_rol FROM rol WHERE nombre = $1 AND estado = TRUE', ['LECTOR'],
-        );
-        if (!roles.length) throw new BadRequestException('Falta el rol LECTOR: ejecutar 03_auth.sql');
-        const persona = await manager.save(Persona, manager.create(Persona, {
-          nombres: dto.nombres, apellidos: dto.apellidos,
-          identificacion: dto.identificacion, correo: dto.correo,
-          telefono: dto.telefono ?? null, estado: true,
-        }));
-        const usuario = await manager.save(Usuario, manager.create(Usuario, {
-          id_persona: persona.id_persona,
-          username: dto.username,
-          password_hash: await hash(dto.password, 12),
-          estado: true, correo_verificado: false,
-        }));
-        await manager.save(UsuarioRol, manager.create(UsuarioRol, {
-          id_usuario: usuario.id_usuario, id_rol: roles[0].id_rol, estado: true,
-        }));
-        await manager.save(VerificacionUsuario,
-          manager.create(VerificacionUsuario, this.nuevaVerificacion(usuario.id_usuario, codigo)));
-        return usuario.id_usuario;
-      });
-    } catch (error) {
-      if ((error as { code?: string })?.code === '23505') {
-        throw new ConflictException('Identificación o usuario ya registrado');
-      }
-      throw error;
-    }
-    const enviado = await this.enviar(dto.correo, codigo);
-    return { id_usuario, verificado: false, correo_enviado: enviado,
-      mensaje: enviado ? 'Cuenta creada. Revisar Mailpit para obtener el código.' :
-        'Cuenta creada, pero falló el correo. Utilizar /auth/reenviar.' };
-  }
-
   async reenviar(username: string) {
     const usuario = await this.usuarios.findOneBy({ username });
     // Evita revelar si existe o está verificado. La limitación de reenvíos se hace en el controlador.
-    if (!usuario || usuario.correo_verificado) {
+    if (!usuario || !usuario.estado || usuario.correo_verificado) {
       return { mensaje: 'Si la cuenta está pendiente, se procesará el reenvío.' };
     }
-    const codigo = this.codigo.generar();
     const datos = await this.db.transaction(async (manager) => {
+      // One request at a time per account: the count below has to be exact.
+      await manager.query('SELECT 1 FROM usuario WHERE id_usuario = $1 FOR UPDATE', [usuario.id_usuario]);
+      const recientes = await manager.countBy(VerificacionUsuario, {
+        id_usuario: usuario.id_usuario,
+        fecha_creacion: MoreThan(new Date(Date.now() - 60 * 60 * 1000)),
+      });
+      if (recientes >= CODIGOS_POR_HORA) return null;
       await manager.update(VerificacionUsuario,
         { id_usuario: usuario.id_usuario, usado: false }, { usado: true });
-      await manager.save(VerificacionUsuario,
-        manager.create(VerificacionUsuario, this.nuevaVerificacion(usuario.id_usuario, codigo)));
+      const codigo = await this.nuevoCodigo(manager, usuario.id_usuario);
       const persona = await manager.findOne(Persona, { where: { id_persona: usuario.id_persona } });
-      return persona?.correo;
+      return persona && { correo: persona.correo, codigo };
     });
-    if (datos) await this.enviar(datos, codigo);
+    if (datos) await this.enviarCodigo(datos.correo, username, datos.codigo);
     return { mensaje: 'Si la cuenta está pendiente, se procesará el reenvío.' };
   }
 
+  /** Activates the account: the code proves the holder, who defines the password (RF-19, RF-24). */
   async verificar(dto: VerificarDto) {
     const resultado = await this.db.transaction(async (manager) => {
-      const usuario = await manager.findOne(Usuario, { where: { username: dto.username } });
-      if (!usuario || usuario.correo_verificado) return false;
+      // The account first and its code after, the same order as reenviar. The lock also
+      // keeps an attendant from disabling the account in the meantime.
+      const usuario = await manager.findOne(Usuario, {
+        where: { username: dto.username }, lock: { mode: 'pessimistic_write' },
+      });
+      if (!usuario || !usuario.estado || usuario.correo_verificado) return false;
       const verificacion = await manager.getRepository(VerificacionUsuario)
         .createQueryBuilder('v')
         .where('v.id_usuario = :id AND v.usado = false', { id: usuario.id_usuario })
@@ -130,9 +101,10 @@ export class AuthService {
         return false;
       }
       verificacion.usado = true;
-      usuario.correo_verificado = true;
       await manager.save(verificacion);
-      await manager.save(usuario);
+      await manager.update(Usuario, { id_usuario: usuario.id_usuario },
+        { correo_verificado: true, password_hash: await hash(dto.password, 12) });
+      await registrarAccion(manager, 'CUENTA_ACTIVADA', usuario.id_usuario, usuario.id_usuario);
       return true;
     });
     if (!resultado) throw new BadRequestException('Código inválido, usado o caducado');
@@ -159,7 +131,12 @@ export class AuthService {
   async listarUsuarios() {
     // No devolver nunca password_hash ni códigos de verificación.
     return this.db.query(`SELECT u.id_usuario, u.username, u.correo_verificado,
-      p.nombres, p.apellidos
+      p.nombres, p.apellidos, p.identificacion, p.correo, p.telefono,
+      CASE WHEN NOT u.estado THEN 'DESHABILITADA'
+           WHEN NOT u.correo_verificado THEN 'PENDIENTE'
+           ELSE 'HABILITADA' END AS estado,
+      ARRAY(SELECT r.nombre FROM usuario_rol ur JOIN rol r USING (id_rol)
+            WHERE ur.id_usuario = u.id_usuario AND ur.estado AND r.estado ORDER BY r.nombre) AS roles
       FROM usuario u JOIN persona p ON p.id_persona = u.id_persona
       ORDER BY u.fecha_creacion DESC`);
   }

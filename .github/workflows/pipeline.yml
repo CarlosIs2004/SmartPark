@@ -244,6 +244,11 @@ jobs:
 
               SMARTPARK_VERSION=${version} docker compose pull
               SMARTPARK_VERSION=${version} docker compose up -d
+
+          Si ya tiene una base de Identidad de una versión anterior, agréguele la tabla del
+          registro de cuentas (sin ella, no se pueden crear ni activar cuentas):
+
+              docker compose exec -T db-identidad psql -U identidad -d identidad_db -v ON_ERROR_STOP=1 < taller_cicd/database/04_cuentas.sql
           EOF
           gh release create "$GITHUB_REF_NAME" "$PAQUETE" \
             --title "SmartPark $GITHUB_REF_NAME" --notes-file notas.md --generate-notes

@@ -170,6 +170,7 @@ jobs:
           sed -e '/^\\restrict /d' -e '/^\\unrestrict /d' ../database/01_schema.sql > /tmp/lab04_schema.sql
           psql -h 127.0.0.1 -p 5434 -U biblioteca -d biblioteca_test -v ON_ERROR_STOP=1 -f /tmp/lab04_schema.sql
           psql -h 127.0.0.1 -p 5434 -U biblioteca -d biblioteca_test -v ON_ERROR_STOP=1 -f ../database/03_auth.sql
+          psql -h 127.0.0.1 -p 5434 -U biblioteca -d biblioteca_test -v ON_ERROR_STOP=1 -f ../database/04_cuentas.sql
 
       - name: Unitarias del generador de codigos
         run: npm test -- codigo.service.spec.ts --runInBand

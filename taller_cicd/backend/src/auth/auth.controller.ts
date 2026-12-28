@@ -2,7 +2,6 @@ import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-import { RegistroDto } from './dto/registro.dto';
 import { VerificarDto } from './dto/verificar.dto';
 import { LoginDto } from './dto/login.dto';
 import { ReenviarDto } from './dto/reenviar.dto';
@@ -12,10 +11,6 @@ import { RolesGuard } from './roles.guard';
 @Controller('auth')
 export class AuthController {
   constructor(private readonly service: AuthService) {}
-
-  @Post('registro')
-  @Throttle({ default: { limit: 3, ttl: 60_000 } })
-  registro(@Body() dto: RegistroDto) { return this.service.registrar(dto); }
 
   @Post('verificar')
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
