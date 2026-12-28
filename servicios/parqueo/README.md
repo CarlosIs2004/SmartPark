@@ -1,15 +1,17 @@
 # Parqueo
 
-Microservicio de SmartPark para el parqueadero. Tiene su propia base, `parqueo_db`, y no depende de `taller_cicd`.
+Microservicio de SmartPark para el parqueadero, en Java con Spring Boot. Tiene su propia base, `parqueo_db`, y no depende de `taller_cicd`.
 
 ## Ejecutar
 
 ```bash
 cp .env.example .env      # cambiar DB_PASSWORD
 docker compose up -d      # PostgreSQL en el puerto 5436
-npm install
-npm run start:dev         # http://localhost:3001
+set -a; . ./.env; set +a  # pasa la configuración a las variables de entorno
+mvn spring-boot:run       # http://localhost:3001
 ```
+
+Requiere Java 25 y Maven 3.9.
 
 La primera vez, Docker crea `parqueo_db` con el plano (4 zonas y 18 puestos) y la base vacía `parqueo_test`.
 
@@ -127,7 +129,10 @@ docker compose down -v && docker compose up -d
 ## Pruebas
 
 ```bash
-npm run test:e2e
+mvn package                      # compila y corre las unitarias
+cd contrato && npm ci && npm test   # Node 24
 ```
 
-Usan PostgreSQL real. En cada ejecución se borra y se vuelve a crear solo `parqueo_test`.
+Las pruebas de `contrato/` levantan el servicio compilado (`target/parqueo.jar`) como un proceso aparte y lo comprueban solo por HTTP y por su base. No dependen del lenguaje: son las mismas que pasaba la versión en NestJS. Usan PostgreSQL real y en cada ejecución borran y vuelven a crear solo `parqueo_test`.
+
+Para no esperar los tiempos reales, acortan con `TEMPORIZADOR_MS` la revisión de vencimientos (5 segundos) y con `MAPAS_RENOVAR_MS` la renovación del plano (30 segundos). `VER_REGISTROS=1` muestra los registros del servicio.
