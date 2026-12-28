@@ -7,6 +7,7 @@ import type {
   Estancia,
   EstanciaDentro,
   Evaluacion,
+  Imagenes,
   Incidencia,
   Liquidacion,
   Mapa,
@@ -71,12 +72,16 @@ export function apiEncargado(token: string) {
       enviar<Estancia>(`/entrada/${id}/provisional`, { descripcion }, 'PATCH'),
     asignarPuesto: (id: string, id_zona: string) =>
       enviar<Estancia>(`/entrada/${id}/destino`, { id_zona }),
-    leerEntrada: (placa: string) =>
-      enviar<Estancia>('/simulacion/lectura-entrada', { placa }),
+    leerEntrada: (placa: string, imagen?: string) =>
+      enviar<Estancia>('/simulacion/lectura-entrada', { placa, imagen }),
     talanquera: (id_estancia: string) =>
       enviar<Estancia>('/simulacion/talanquera-entrada', { id_estancia }),
-    leerSalida: (placa: string) =>
-      enviar<Estancia>('/simulacion/lectura-salida', { placa }),
+    leerSalida: (placa: string, imagen?: string) =>
+      enviar<Estancia>('/simulacion/lectura-salida', { placa, imagen }),
+    captarSalida: (id_estancia: string, imagen: string) =>
+      enviar<Estancia>('/simulacion/imagen-salida', { id_estancia, imagen }),
+    imagenes: (id: string) =>
+      ver<Imagenes>(`/encargado/estancias/${id}/imagenes`),
     estancias: () => ver<EstanciaDentro[]>('/encargado/estancias'),
     incidencias: () => ver<Incidencia[]>('/encargado/incidencias'),
     auditoria: () => ver<Accion[]>('/encargado/auditoria'),

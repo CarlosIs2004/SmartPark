@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PSM, Worker } from 'tesseract.js';
+import { aJpeg } from './imagen';
 import { extraerPlaca } from './placa';
 
 type Estado = 'apagada' | 'encendiendo' | 'lista' | 'leyendo';
@@ -42,13 +43,19 @@ function prepararImagen(
 /**
  * RE-08: reads the plate with the computer's camera (or a photo) and OCR in
  * the browser. The attendant checks the result before sending it; when no
- * plate is recognized, the plate is typed by hand as before.
+ * plate is recognized, the plate is typed by hand as before. The image and its
+ * plate (null when not recognized) arrive together, once it has been read.
+ * With `soloImagen` it does not look for a plate.
  */
 export function LectorCamara({
-  onPlaca,
+  onImagen,
+  onLeyendo,
+  soloImagen = false,
   etiqueta,
 }: {
-  onPlaca: (placa: string) => void;
+  onImagen: (imagen: string, placa: string | null) => void;
+  onLeyendo?: (leyendo: boolean) => void;
+  soloImagen?: boolean;
   etiqueta: string;
 }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -79,7 +86,7 @@ export function LectorCamara({
         audio: false,
       });
       setEstado('lista');
-      void motorOcr();
+      if (!soloImagen) void motorOcr();
     } catch {
       setEstado('apagada');
       setMensaje(
@@ -97,7 +104,20 @@ export function LectorCamara({
     }
   }, [estado]);
 
-  const leer = async (imagen: HTMLCanvasElement) => {
+  const usar = async (
+    origen: CanvasImageSource,
+    ancho: number,
+    alto: number,
+  ) => {
+    const imagen = aJpeg(origen, ancho, alto);
+    if (soloImagen) return onImagen(imagen, null);
+    onLeyendo?.(true);
+    const placa = await leer(prepararImagen(origen, ancho, alto));
+    onImagen(imagen, placa);
+    onLeyendo?.(false);
+  };
+
+  const leer = async (imagen: HTMLCanvasElement): Promise<string | null> => {
     const anterior = estado;
     setEstado('leyendo');
     setMensaje('Leyendo la placa…');
@@ -114,17 +134,18 @@ export function LectorCamara({
         if (placa) break;
       }
       if (placa) {
-        onPlaca(placa);
         setMensaje(`Placa reconocida: ${placa}. Revísela antes de enviarla.`);
       } else {
         setMensaje(
           'No se reconoció una placa. Acerque la placa a la cámara o escríbala a mano.',
         );
       }
+      return placa;
     } catch {
       setMensaje(
         'No se pudo cargar el lector de placas. Escriba la placa a mano.',
       );
+      return null;
     } finally {
       setEstado(anterior);
     }
@@ -140,13 +161,17 @@ export function LectorCamara({
       setMensaje('La cámara aún no muestra imagen. Intente de nuevo.');
       return;
     }
-    void leer(prepararImagen(v, v.videoWidth, v.videoHeight));
+    void usar(v, v.videoWidth, v.videoHeight);
   };
 
   const desdeFoto = async (archivo: File | undefined) => {
     if (!archivo) return;
-    const mapa = await createImageBitmap(archivo);
-    void leer(prepararImagen(mapa, mapa.width, mapa.height));
+    try {
+      const mapa = await createImageBitmap(archivo);
+      void usar(mapa, mapa.width, mapa.height);
+    } catch {
+      setMensaje('No se pudo abrir la foto. Elija otra imagen.');
+    }
   };
 
   return (
@@ -168,7 +193,7 @@ export function LectorCamara({
               disabled={estado === 'leyendo'}
               onClick={() => void capturar()}
             >
-              Capturar y leer placa
+              {soloImagen ? 'Capturar imagen' : 'Capturar y leer placa'}
             </button>
             <button type="button" className="boton secundario" onClick={apagar}>
               Apagar cámara
@@ -185,7 +210,7 @@ export function LectorCamara({
           </button>
         )}
         <label className="boton secundario">
-          Leer de una foto
+          {soloImagen ? 'Usar una foto' : 'Leer de una foto'}
           <input
             type="file"
             accept="image/*"

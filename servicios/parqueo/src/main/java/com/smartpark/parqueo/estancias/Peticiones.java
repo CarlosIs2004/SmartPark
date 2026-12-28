@@ -16,10 +16,36 @@ import java.util.UUID;
 /** Bodies the routes of the stays receive. */
 final class Peticiones {
 
+    /** In base64 and with the rest of the body, it has to fit in the limit of 100 KB. */
+    private static final int BYTES_IMAGEN = 67_000;
+
     private Peticiones() {}
 
+    private static boolean esJpeg(byte[] imagen) {
+        return imagen.length > 3
+                && imagen.length <= BYTES_IMAGEN
+                && imagen[0] == (byte) 0xFF
+                && imagen[1] == (byte) 0xD8
+                && imagen[2] == (byte) 0xFF;
+    }
+
     /** An empty or unreadable text is a valid reading: the camera failed (RF-02). */
-    record LecturaPlaca(@NotNull @Size(max = 20) String placa) {}
+    record LecturaPlaca(@NotNull @Size(max = 20) String placa, byte[] imagen) {
+
+        @AssertTrue(message = "la imagen debe ser JPEG y pesar como máximo 67 KB")
+        boolean isImagenValida() {
+            return imagen == null || esJpeg(imagen);
+        }
+    }
+
+    /** Exit camera in front of a vehicle without a plate (RF-11). */
+    record ImagenSalida(@NotNull UUID idEstancia, @NotNull byte[] imagen) {
+
+        @AssertTrue(message = "la imagen debe ser JPEG y pesar como máximo 67 KB")
+        boolean isImagenValida() {
+            return imagen == null || esJpeg(imagen);
+        }
+    }
 
     record CorregirPlaca(@NotEmpty @Size(max = 20) String placa) {}
 

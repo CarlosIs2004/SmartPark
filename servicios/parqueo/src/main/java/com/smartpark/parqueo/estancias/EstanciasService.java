@@ -16,10 +16,12 @@ class EstanciasService {
 
     private final JdbcClient db;
     private final Puestos puestos;
+    private final Imagenes imagenes;
 
-    EstanciasService(JdbcClient db, Puestos puestos) {
+    EstanciasService(JdbcClient db, Puestos puestos, Imagenes imagenes) {
         this.db = db;
         this.puestos = puestos;
+        this.imagenes = imagenes;
     }
 
     /** Locks the stay, so concurrent changes to it run one after another. */
@@ -76,6 +78,7 @@ class EstanciasService {
         if (estancia.idPuestoAsignado() != null) {
             puestos.cambiarEstado(estancia.idPuestoAsignado(), EstadoPuesto.DISPONIBLE);
         }
+        imagenes.borrar(estancia.idEstancia());
         revocarAcceso(estancia.idEstancia());
     }
 
@@ -93,6 +96,7 @@ class EstanciasService {
             puestos.cambiarEstado(estancia.puestoRetenido(), EstadoPuesto.DISPONIBLE);
         }
         borrarUbicacion(id);
+        imagenes.borrar(id);
         resolverUbicacion(id, "El vehículo salió");
         revocarAcceso(id);
     }

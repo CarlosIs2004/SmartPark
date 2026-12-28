@@ -38,6 +38,7 @@ class SalidaService {
     private final EstanciasService estancias;
     private final Vehiculos vehiculos;
     private final Coberturas mensualidades;
+    private final Imagenes imagenes;
     private final Auditoria auditoria;
 
     SalidaService(
@@ -46,17 +47,37 @@ class SalidaService {
             EstanciasService estancias,
             Vehiculos vehiculos,
             Coberturas mensualidades,
+            Imagenes imagenes,
             Auditoria auditoria) {
         this.db = db;
         this.transaccion = transaccion;
         this.estancias = estancias;
         this.vehiculos = vehiculos;
         this.mensualidades = mensualidades;
+        this.imagenes = imagenes;
         this.auditoria = auditoria;
     }
 
-    /** RF-11: the exit camera read a plate; the gate opens only if all is right. */
-    VistaEstancia registrarLectura(String lectura, Encargado encargado) {
+    Imagenes.DeEstancia imagenes(UUID id) {
+        estancias.ver(id);
+        return imagenes.ver(id);
+    }
+
+    /** RF-11: the exit camera sees a vehicle without a plate; the attendant compares. */
+    VistaEstancia registrarImagen(UUID id, byte[] imagen, Encargado encargado) {
+        transaccion.executeWithoutResult(estado -> {
+            estancias.bloquearDentro(id);
+            imagenes.guardar(id, Imagenes.Momento.SALIDA, imagen);
+            auditoria.estancia("IMAGEN_SALIDA", id, Origen.SIMULADO, encargado, null);
+        });
+        return estancias.ver(id);
+    }
+
+    /**
+     * RF-11: the exit camera read a plate; the gate opens only if all is right. The
+     * image can be null, and stays for the attendant when the exit is rejected.
+     */
+    VistaEstancia registrarLectura(String lectura, byte[] imagen, Encargado encargado) {
         var id = db.sql("""
                         SELECT e.id_estancia FROM estancia e JOIN vehiculo v USING (id_vehiculo)
                         WHERE v.placa = :placa AND e.estado IN ('ACTIVA', 'PAGADA')""")
@@ -66,6 +87,7 @@ class SalidaService {
                 .orElseThrow(Rechazo.PLACA_NO_IDENTIFICADA::comoConflicto);
 
         return autorizar(id, estancia -> {
+            imagenes.guardar(id, Imagenes.Momento.SALIDA, imagen);
             var rechazo = faltaPago(estancia);
             if (rechazo == null && tieneIncidencias(id)) rechazo = Rechazo.INCIDENCIA_PENDIENTE;
             auditoria.estancia(
@@ -83,7 +105,9 @@ class SalidaService {
         return autorizar(id, estancia -> {
             var vehiculo = vehiculos.ver(estancia.idVehiculo());
             var rechazo = faltaPago(estancia);
-            if (rechazo == null && vehiculo.esProvisional() && !dto.comprobado()) {
+            if (rechazo == null
+                    && vehiculo.esProvisional()
+                    && (!dto.comprobado() || imagenes.ver(id).faltaComparar())) {
                 rechazo = Rechazo.COMPROBACIONES_INCOMPLETAS;
             }
             auditoria.estancia(

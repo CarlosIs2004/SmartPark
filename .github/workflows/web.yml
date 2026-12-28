@@ -60,7 +60,7 @@ jobs:
       - name: Crear el plano en parqueo_db
         working-directory: servicios/parqueo/database
         run: |
-          for archivo in $(ls 0*.sql | grep -v 00_test); do
+          for archivo in $(ls [0-9]*.sql | grep -v 00_test); do
             psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 5436 -U parqueo -d parqueo_db -f "$archivo"
           done
 

@@ -22,7 +22,7 @@ Tests: `npm run test:e2e` (HTTP + PostgreSQL parqueo_test) in servicios/parqueo.
 - T7a S8 inline: monthly passes, charge after expiry. status: done (09a71d7, RED 9 failing, then RED 500 on renewal before payment; GREEN 83/83). Risk: item 3 (shared payment and exit rules)
 - T7b S8 inline: driver reports, review, resolution, spot change RN-03, held spot RN-04 and RN-12. status: done (RED 14 failing, GREEN 98/98 four times). Risk: item 4 (concurrency)
 - T8 inline: settings, RN-09 assignment from the panel, RN-10 contingency. status: done (RED 11 failing, GREEN 109/109 four times; without the table lock C04 fails). Risk: item 4 (concurrency)
-- T9 entry and exit images (RF-02, RF-11). status: pending. The RF-14 route left this task: it is in web/ now and goes to Mapas later
+- T9 entry and exit images (RF-02, RF-11). status: done in odd/tasks/imagenes-camara.md. The RF-14 route left this task: it is in web/ now and goes to Mapas later
 
 ## Log
 - L1 User (2026-12-13): "Crea el tag, pero no vamos a avanzar en esta parte del proyecto porque tengo que ir haciendo con la ingeniera. Vamos con otra parte, con otro microservicio."

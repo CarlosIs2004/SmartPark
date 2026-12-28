@@ -55,6 +55,12 @@ export interface EnEspera {
   fecha_hora_solicitud: string;
 }
 
+/** Images of the cameras, JPEG in base64. */
+export interface Imagenes {
+  entrada: string | null;
+  salida: string | null;
+}
+
 export interface EstanciaDentro {
   id_estancia: string;
   codigo: string;

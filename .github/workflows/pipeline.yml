@@ -249,6 +249,10 @@ jobs:
           registro de cuentas (sin ella, no se pueden crear ni activar cuentas):
 
               docker compose exec -T db-identidad psql -U identidad -d identidad_db -v ON_ERROR_STOP=1 < taller_cicd/database/04_cuentas.sql
+
+          Y a la base de Parqueo, la tabla de las imágenes (sin ella, no se cierran las estancias):
+
+              docker compose exec -T db-parqueo psql -U parqueo -d parqueo_db -v ON_ERROR_STOP=1 < servicios/parqueo/database/10_imagenes.sql
           EOF
           gh release create "$GITHUB_REF_NAME" "$PAQUETE" \
             --title "SmartPark $GITHUB_REF_NAME" --notes-file notas.md --generate-notes

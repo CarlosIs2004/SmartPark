@@ -37,6 +37,7 @@ class EntradaService {
     private final Puestos puestos;
     private final Vehiculos vehiculos;
     private final Coberturas mensualidades;
+    private final Imagenes imagenes;
     private final Auditoria auditoria;
 
     EntradaService(
@@ -46,6 +47,7 @@ class EntradaService {
             Puestos puestos,
             Vehiculos vehiculos,
             Coberturas mensualidades,
+            Imagenes imagenes,
             Auditoria auditoria) {
         this.db = db;
         this.transaccion = transaccion;
@@ -53,11 +55,12 @@ class EntradaService {
         this.puestos = puestos;
         this.vehiculos = vehiculos;
         this.mensualidades = mensualidades;
+        this.imagenes = imagenes;
         this.auditoria = auditoria;
     }
 
-    /** RF-01: opens a request from a plate reading at the entrance. */
-    VistaEstancia registrarLectura(String lectura, Encargado encargado) {
+    /** RF-01: opens a request from a plate reading at the entrance. The image can be null. */
+    VistaEstancia registrarLectura(String lectura, byte[] imagen, Encargado encargado) {
         var placa = Placa.normalizar(lectura);
         var id = enTransaccion(() -> {
             var idVehiculo = placa == null ? null : vehiculoLibre(placa);
@@ -69,6 +72,7 @@ class EntradaService {
                     .param("estado", (placa == null ? EstadoEstancia.EN_ESPERA : EstadoEstancia.SOLICITADA).name())
                     .query(UUID.class)
                     .single();
+            imagenes.guardar(nueva, Imagenes.Momento.ENTRADA, imagen);
             if (placa != null) cerrarSiEstaLleno(nueva);
             auditoria.estancia(
                     "LECTURA_PLACA_ENTRADA", nueva, Origen.SIMULADO, encargado, "Lectura: " + lectura);

@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorApi } from '../api/cliente';
 import type { EstanciaDentro } from '../api/tipos';
+import { Foto } from '../camara/Foto';
+import { LectorCamara } from '../camara/LectorCamara';
 import { Etiqueta } from '../comun/Piezas';
-import { useAccionEncargado, useEncargado } from '../comun/SesionEncargado';
+import {
+  useAccionEncargado,
+  useDelEncargado,
+  useEncargado,
+} from '../comun/SesionEncargado';
 import { aHora, cuentaRegresiva } from '../comun/formato';
 import { useAhora } from '../comun/hooks';
 import { useDatosPanel } from './Panel';
@@ -20,6 +26,8 @@ import {
 export function Salidas() {
   const { estancias } = useDatosPanel();
   const ahora = useAhora();
+  const [comparada, setComparada] = useState<string | null>(null);
+  const aComparar = estancias?.find((e) => e.id_estancia === comparada);
   return (
     <>
       <h1>Validación y cierre de salida</h1>
@@ -44,7 +52,12 @@ export function Salidas() {
               </thead>
               <tbody>
                 {estancias.map((e) => (
-                  <Fila key={e.id_estancia} estancia={e} ahora={ahora} />
+                  <Fila
+                    key={e.id_estancia}
+                    estancia={e}
+                    ahora={ahora}
+                    alComparar={() => setComparada(e.id_estancia)}
+                  />
                 ))}
               </tbody>
             </table>
@@ -58,16 +71,83 @@ export function Salidas() {
           (RF-12).
         </p>
       </Tarjeta>
+      {aComparar && (
+        <Comparacion key={aComparar.id_estancia} estancia={aComparar} />
+      )}
     </>
+  );
+}
+
+/** RF-11: the image of the exit next to the one stored at the entrance. */
+function Comparacion({ estancia: e }: { estancia: EstanciaDentro }) {
+  const { api } = useEncargado();
+  const id = e.id_estancia;
+  const { datos, error, recargar } = useDelEncargado(
+    useCallback(() => api.imagenes(id), [api, id]),
+    60_000,
+  );
+  const { ejecutar } = useAccionEncargado();
+  const captar = (imagen: string) =>
+    ejecutar(async () => {
+      await api.captarSalida(id, imagen);
+      await recargar();
+    }, 'Imagen de salida guardada. Compárela con la de ingreso.');
+
+  return (
+    <Tarjeta titulo={`Comparar imágenes de ${e.placa}`}>
+      {e.descripcion && (
+        <p>
+          Descripción registrada: <b>{e.descripcion}</b>
+        </p>
+      )}
+      <div className="fotos">
+        <figure>
+          <figcaption>Ingreso</figcaption>
+          {datos?.entrada ? (
+            <Foto
+              imagen={datos.entrada}
+              texto={`Imagen de ingreso de ${e.placa}`}
+            />
+          ) : (
+            <p className="vacio-texto">
+              {datos
+                ? 'No hay imagen de ingreso. Compruebe el vehículo con la descripción.'
+                : error
+                  ? 'No se pudo cargar la imagen.'
+                  : 'Cargando…'}
+            </p>
+          )}
+        </figure>
+        <figure>
+          <figcaption>Salida</figcaption>
+          {datos?.salida ? (
+            <Foto
+              imagen={datos.salida}
+              texto={`Imagen de salida de ${e.placa}`}
+            />
+          ) : (
+            <p className="vacio-texto">Aún no hay imagen de salida.</p>
+          )}
+        </figure>
+      </div>
+      <LectorCamara
+        soloImagen
+        etiqueta="cámara de salida"
+        onImagen={(imagen) => void captar(imagen)}
+      />
+      <p className="menor">Las imágenes se borran cuando el vehículo sale.</p>
+    </Tarjeta>
   );
 }
 
 function Fila({
   estancia: e,
   ahora,
+  alComparar,
 }: {
   estancia: EstanciaDentro;
   ahora: number;
+  alComparar: () => void;
 }) {
   const { api } = useEncargado();
   const { recargar } = useDatosPanel();
@@ -121,6 +201,7 @@ function Fila({
           <SalidaManual
             estancia={e}
             pagoListo={pagoListo}
+            alComparar={alComparar}
             alCancelar={e.es_provisional ? undefined : () => setManual(false)}
           />
         ) : (
@@ -163,10 +244,12 @@ type Comprobacion = (typeof COMPROBACIONES)[number][0];
 function SalidaManual({
   estancia: e,
   pagoListo,
+  alComparar,
   alCancelar,
 }: {
   estancia: EstanciaDentro;
   pagoListo: boolean;
+  alComparar: () => void;
   alCancelar?: () => void;
 }) {
   const { api } = useEncargado();
@@ -196,6 +279,9 @@ function SalidaManual({
       }}
     >
       <b className="menor">Validación manual (RF-11)</b>
+      <button type="button" className="enlace" onClick={alComparar}>
+        Comparar imágenes de ingreso y salida
+      </button>
       {e.es_provisional &&
         COMPROBACIONES.map(([clave, texto]) => (
           <label key={clave} className="casilla">

@@ -23,6 +23,7 @@ const ACCIONES: Record<string, string> = {
   INCIDENCIA_RESUELTA: 'Novedad resuelta',
   PAGO_CONFIRMADO: 'Pago confirmado',
   SALIDA_AUTORIZADA: 'Salida autorizada',
+  IMAGEN_SALIDA: 'Imagen captada en la salida',
   SALIDA_MANUAL: 'Salida autorizada manualmente',
   SALIDA_RECHAZADA: 'Salida rechazada',
   CONTINGENCIA: 'Registro de contingencia cargado',

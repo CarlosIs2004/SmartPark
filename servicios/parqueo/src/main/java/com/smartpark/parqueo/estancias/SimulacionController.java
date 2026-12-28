@@ -31,7 +31,7 @@ class SimulacionController {
     @ResponseStatus(HttpStatus.CREATED)
     VistaEstancia leerPlaca(
             @Valid @RequestBody Peticiones.LecturaPlaca dto, @RequestAttribute Encargado encargado) {
-        return entrada.registrarLectura(dto.placa(), encargado);
+        return entrada.registrarLectura(dto.placa(), dto.imagen(), encargado);
     }
 
     @PostMapping("/talanquera-entrada")
@@ -43,6 +43,12 @@ class SimulacionController {
     @PostMapping("/lectura-salida")
     VistaEstancia leerPlacaSalida(
             @Valid @RequestBody Peticiones.LecturaPlaca dto, @RequestAttribute Encargado encargado) {
-        return salida.registrarLectura(dto.placa(), encargado);
+        return salida.registrarLectura(dto.placa(), dto.imagen(), encargado);
+    }
+
+    @PostMapping("/imagen-salida")
+    VistaEstancia captarSalida(
+            @Valid @RequestBody Peticiones.ImagenSalida dto, @RequestAttribute Encargado encargado) {
+        return salida.registrarImagen(dto.idEstancia(), dto.imagen(), encargado);
     }
 }

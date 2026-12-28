@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { Foto } from '../camara/Foto';
 import { LectorCamara } from '../camara/LectorCamara';
 import { Campo } from '../comun/Piezas';
 import {
@@ -25,12 +26,29 @@ export function Simulacion() {
   const { ejecutar, ocupado } = useAccionEncargado();
   const [placaEntrada, setPlacaEntrada] = useState('PCQ-5521');
   const [placaSalida, setPlacaSalida] = useState('');
+  const [imagenEntrada, setImagenEntrada] = useState<string>();
+  const [imagenSalida, setImagenSalida] = useState<string>();
+  const [leyendo, setLeyendo] = useState(false);
 
   const hacer = (accion: () => Promise<unknown>, exito: string) =>
     ejecutar(async () => {
       await accion();
       await Promise.all([recargar(), recargarRegistro(), recargarEntrada()]);
     }, exito);
+
+  // The image goes with one reading. It never waits for the next vehicle, not even
+  // when the reading is rejected.
+  const leerEntrada = async (placa: string, exito: string) => {
+    await hacer(() => api.leerEntrada(placa, imagenEntrada), exito);
+    setImagenEntrada(undefined);
+  };
+  const leerSalida = async () => {
+    await hacer(
+      () => api.leerSalida(placaSalida.trim().toUpperCase(), imagenSalida),
+      'Salida autorizada. La talanquera se abre.',
+    );
+    setImagenSalida(undefined);
+  };
 
   const enEntrada = entrada?.estancia;
   const puedeIngresar =
@@ -54,14 +72,24 @@ export function Simulacion() {
             </p>
             <LectorCamara
               etiqueta="cámara de entrada"
-              onPlaca={setPlacaEntrada}
+              onLeyendo={setLeyendo}
+              onImagen={(imagen, placa) => {
+                setImagenEntrada(imagen);
+                setPlacaEntrada(placa ?? '');
+              }}
             />
+            {imagenEntrada && (
+              <ImagenLista
+                imagen={imagenEntrada}
+                alQuitar={() => setImagenEntrada(undefined)}
+              />
+            )}
             <form
               className="formulario"
               onSubmit={(e) => {
                 e.preventDefault();
-                void hacer(
-                  () => api.leerEntrada(placaEntrada.trim().toUpperCase()),
+                void leerEntrada(
+                  placaEntrada.trim().toUpperCase(),
                   'Placa leída. Revise la pantalla de la entrada.',
                 );
               }}
@@ -77,7 +105,7 @@ export function Simulacion() {
                 )}
               </Campo>
               <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                <button className="boton sim" disabled={ocupado}>
+                <button className="boton sim" disabled={ocupado || leyendo}>
                   Leer placa en la entrada
                 </button>
               </div>
@@ -85,10 +113,10 @@ export function Simulacion() {
             <button
               type="button"
               className="boton sim"
-              disabled={ocupado}
+              disabled={ocupado || leyendo}
               onClick={() =>
-                hacer(
-                  () => api.leerEntrada('D?M-12?4'),
+                leerEntrada(
+                  'D?M-12?4',
                   'Lectura fallida registrada. Corríjala en «Placas».',
                 )
               }
@@ -120,16 +148,23 @@ export function Simulacion() {
           <Tarjeta titulo="Cámara de salida">
             <LectorCamara
               etiqueta="cámara de salida"
-              onPlaca={setPlacaSalida}
+              onLeyendo={setLeyendo}
+              onImagen={(imagen, placa) => {
+                setImagenSalida(imagen);
+                setPlacaSalida(placa ?? '');
+              }}
             />
+            {imagenSalida && (
+              <ImagenLista
+                imagen={imagenSalida}
+                alQuitar={() => setImagenSalida(undefined)}
+              />
+            )}
             <form
               className="formulario"
               onSubmit={(e) => {
                 e.preventDefault();
-                void hacer(
-                  () => api.leerSalida(placaSalida.trim().toUpperCase()),
-                  'Salida autorizada. La talanquera se abre.',
-                );
+                void leerSalida();
               }}
             >
               <Campo etiqueta="Placa leída en la salida">
@@ -150,7 +185,7 @@ export function Simulacion() {
                 ))}
               </datalist>
               <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                <button className="boton sim" disabled={ocupado}>
+                <button className="boton sim" disabled={ocupado || leyendo}>
                   Leer placa en la salida
                 </button>
               </div>
@@ -168,5 +203,25 @@ export function Simulacion() {
         </div>
       </div>
     </>
+  );
+}
+
+function ImagenLista({
+  imagen,
+  alQuitar,
+}: {
+  imagen: string;
+  alQuitar: () => void;
+}) {
+  return (
+    <div className="imagen-lista">
+      <Foto imagen={imagen} texto="Imagen por enviar" />
+      <p className="menor">
+        Esta imagen se enviará con la próxima lectura.{' '}
+        <button type="button" className="enlace" onClick={alQuitar}>
+          Quitar imagen
+        </button>
+      </p>
+    </div>
   );
 }
