@@ -40,11 +40,19 @@ class NovedadesService {
     private static final String PUESTO_OCUPADO = "PUESTO_OCUPADO";
     private static final String UBICACION_NO_VALIDADA = "UBICACION_NO_VALIDADA";
 
+    /**
+     * The spot of a report is the one it is about. A repeated plate is about the vehicle:
+     * its spot is the one the stay holds now, if any (see Estancia.puestoRetenido).
+     */
     private static final String CONSULTA = """
             SELECT i.*, e.codigo AS codigo_estancia, v.placa, p.codigo AS puesto
             FROM incidencia i
             JOIN estancia e USING (id_estancia)
-            JOIN puesto p USING (id_puesto)
+            LEFT JOIN puesto p ON p.id_puesto = CASE
+              WHEN i.tipo <> 'PLACA_YA_DENTRO' THEN i.id_puesto
+              WHEN e.ocupacion <> 'NO_CONFIRMADA' AND e.estado <> 'CERRADA'
+                THEN COALESCE(e.id_puesto_ocupado, e.id_puesto_asignado)
+              END
             LEFT JOIN vehiculo v USING (id_vehiculo)
             """;
 

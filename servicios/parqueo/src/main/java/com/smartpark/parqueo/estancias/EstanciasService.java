@@ -51,15 +51,22 @@ class EstanciasService {
 
     /**
      * Closes what was open about where this vehicle is. Reports about the spot itself
-     * stay open until the attendant solves them.
+     * stay open until the attendant solves them, and so does a repeated plate: knowing
+     * the spot does not tell which vehicle has the real one.
      */
     void resolverUbicacion(UUID id, String solucion) {
+        resolverAlertas(id, solucion, false);
+    }
+
+    private void resolverAlertas(UUID id, String solucion, boolean salio) {
         db.sql("""
                         UPDATE incidencia
                         SET estado = 'RESUELTA', solucion = :solucion, fecha_resolucion = :ahora
                         WHERE id_estancia = :id AND estado <> 'RESUELTA'
-                          AND (origen = 'SISTEMA' OR tipo = 'UBICACION_NO_VALIDADA')""")
+                          AND (origen = 'SISTEMA' OR tipo = 'UBICACION_NO_VALIDADA')
+                          AND (tipo <> 'PLACA_YA_DENTRO' OR :salio)""")
                 .param("solucion", solucion)
+                .param("salio", salio)
                 .param("ahora", Tiempo.parametro(Tiempo.ahora()))
                 .param("id", id)
                 .update();
@@ -97,7 +104,7 @@ class EstanciasService {
         }
         borrarUbicacion(id);
         imagenes.borrar(id);
-        resolverUbicacion(id, "El vehículo salió");
+        resolverAlertas(id, "El vehículo salió", true);
         revocarAcceso(id);
     }
 

@@ -62,6 +62,17 @@ class EntradaService {
     /** RF-01: opens a request from a plate reading at the entrance. The image can be null. */
     VistaEstancia registrarLectura(String lectura, byte[] imagen, Encargado encargado) {
         var placa = Placa.normalizar(lectura);
+        var leida = Tiempo.ahora();
+        try {
+            return abrirSolicitud(lectura, placa, imagen, encargado);
+        } catch (ErrorApi rechazo) {
+            // After the rollback: the alert stays although the entrance is rejected.
+            if (placa != null) alertarSiEstaDentro(placa, leida, encargado);
+            throw rechazo;
+        }
+    }
+
+    private VistaEstancia abrirSolicitud(String lectura, String placa, byte[] imagen, Encargado encargado) {
         var id = enTransaccion(() -> {
             var idVehiculo = placa == null ? null : vehiculoLibre(placa);
             var nueva = db.sql("""
@@ -79,6 +90,45 @@ class EntradaService {
             return nueva;
         });
         return estancias.ver(id);
+    }
+
+    /**
+     * One plate cannot be inside twice: one of the two vehicles has a plate that is not
+     * its own. Reading it again does not repeat an alert that is still open. A vehicle
+     * that came in after the reading started is the same one, still at the gate.
+     */
+    private void alertarSiEstaDentro(String placa, Instant leida, Encargado encargado) {
+        transaccion.executeWithoutResult(estado -> db.sql("""
+                        SELECT e.* FROM estancia e JOIN vehiculo v USING (id_vehiculo)
+                        WHERE v.placa = :placa AND e.estado IN ('ACTIVA', 'PAGADA')
+                          AND e.fecha_hora_ingreso < :leida
+                        FOR UPDATE OF e""")
+                .param("placa", placa)
+                .param("leida", Tiempo.parametro(leida))
+                .query(Estancia::leer)
+                .optional()
+                .ifPresent(dentro -> alertarPlacaRepetida(dentro, encargado)));
+    }
+
+    /** With the stay locked: its spot does not change and no other reading adds the alert. */
+    private void alertarPlacaRepetida(Estancia dentro, Encargado encargado) {
+        var nuevas = db.sql("""
+                        INSERT INTO incidencia (id_estancia, id_puesto, tipo, origen)
+                        SELECT :id, :puesto, 'PLACA_YA_DENTRO', 'SISTEMA'
+                        WHERE NOT EXISTS (SELECT 1 FROM incidencia
+                                          WHERE id_estancia = :id AND tipo = 'PLACA_YA_DENTRO'
+                                            AND estado <> 'RESUELTA')""")
+                .param("id", dentro.idEstancia())
+                .param("puesto", dentro.ultimoPuesto())
+                .update();
+        if (nuevas > 0) {
+            auditoria.estancia(
+                    "INGRESO_RECHAZADO",
+                    dentro.idEstancia(),
+                    Origen.SIMULADO,
+                    encargado,
+                    "La placa ya está dentro");
+        }
     }
 
     /** RN-10: a vehicle that came in while the system was down. */
