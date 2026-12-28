@@ -6,6 +6,7 @@ import { aDinero, aHora } from '../comun/formato';
 /** Names of the actions stored by Parqueo (RNF-09). Unknown ones are shown as is. */
 const ACCIONES: Record<string, string> = {
   LECTURA_PLACA_ENTRADA: 'Placa leída en la entrada',
+  INGRESO_RECHAZADO: 'Ingreso rechazado',
   PLACA_RECHAZADA: '«Esta no es mi placa»',
   PLACA_CORREGIDA: 'Placa corregida',
   IDENTIFICADOR_PROVISIONAL: 'Identificador provisional asignado',

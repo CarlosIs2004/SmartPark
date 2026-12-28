@@ -113,12 +113,16 @@ export type TipoNovedad =
 export interface Incidencia {
   id_incidencia: string;
   origen: 'SISTEMA' | 'CONDUCTOR';
-  tipo: TipoNovedad | 'OCUPACION_NO_CONFIRMADA' | 'PUESTO_NO_DISPONIBLE';
+  tipo:
+    | TipoNovedad
+    | 'OCUPACION_NO_CONFIRMADA'
+    | 'PUESTO_NO_DISPONIBLE'
+    | 'PLACA_YA_DENTRO';
   estado: 'PENDIENTE' | 'EN_REVISION' | 'RESUELTA';
   id_estancia: string;
   codigo_estancia: string;
   placa: string | null;
-  puesto: string;
+  puesto: string | null;
   observacion: string | null;
   solucion: string | null;
   fecha_reporte: string;

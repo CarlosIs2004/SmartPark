@@ -344,3 +344,57 @@ test('la raíz solo muestra el acceso del encargado', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0);
   await expect(page.getByText(/conductor mensual/i)).toHaveCount(0);
 });
+
+test('una placa que ya está dentro alerta al encargado', async ({
+  browser,
+}) => {
+  const oficina = await browser.newContext();
+  const panel = await entrarAlPanel(oficina);
+  const placa = placaNueva();
+  await leerEnLaEntrada(panel, placa);
+  await panel.getByRole('link', { name: /Panel general/ }).click();
+  await panel.getByRole('button', { name: 'Atender sin celular' }).click();
+  await panel.getByRole('button', { name: /Levantar la talanquera/ }).click();
+  await expect(
+    panel.getByRole('row', { name: new RegExp(placa) }),
+  ).toBeVisible();
+
+  // The same plate at the entrance again: rejected, with an alert (10.1).
+  await panel.getByRole('link', { name: /Simulación de eventos/ }).click();
+  await panel.getByLabel('Placa a leer en la entrada').fill(placa);
+  await panel.getByRole('button', { name: 'Leer placa en la entrada' }).click();
+  await expect(
+    panel.getByText('La placa ya tiene una estancia en curso'),
+  ).toBeVisible();
+  await panel.getByRole('link', { name: /Panel general/ }).click();
+  const alerta = panel.locator('.alerta', { hasText: placa });
+  await expect(
+    alerta.getByText(/La placa ya está dentro y se leyó otra vez/),
+  ).toBeVisible();
+  await alerta.getByRole('button', { name: 'Revisar' }).click();
+  await alerta.getByLabel('Solución registrada').fill('Placa duplicada');
+  await alerta.getByRole('button', { name: 'Resolver' }).click();
+  await expect(alerta).toHaveCount(0);
+  await oficina.close();
+});
+
+test('el panel avisa «Parqueadero lleno» (RF-06)', async ({ browser }) => {
+  const oficina = await browser.newContext();
+  const panel = await entrarAlPanel(oficina);
+  const aviso = panel.getByText('Parqueadero lleno', { exact: true });
+  await expect(panel.locator('.kpi.verde b')).toHaveText(/\d+/);
+  await expect(aviso).toBeHidden();
+
+  // Filling the 18 spots would leave the database full for the next tests.
+  await oficina.route('**/api/parqueo/mapa', async (ruta) => {
+    const respuesta = await ruta.fetch();
+    const mapa = await respuesta.json();
+    for (const p of mapa.puestos) p.estado = 'OCUPADO';
+    mapa.resumen = { DISPONIBLE: 0, EN_RESERVA: 0, OCUPADO: 18 };
+    await ruta.fulfill({ response: respuesta, json: mapa });
+  });
+  await expect(aviso).toBeVisible();
+  await oficina.unrouteAll({ behavior: 'ignoreErrors' });
+  await expect(aviso).toBeHidden();
+  await oficina.close();
+});
