@@ -53,7 +53,15 @@ node despliegue/prueba-sistema.mjs
 | Mapas | http://localhost:3002 |
 | Bandeja de correo simulada (códigos de verificación) | http://localhost:8025 |
 
-Cuentas de demostración, ficticias (RE-07): `encargado01` y `mensual01`, con la clave `smartpark1`.
+Cuentas de demostración, ficticias (RE-07): `encargado01` y `mensual01`, con la clave `smartpark1`. `encargado01` es la primera cuenta de la instalación (RF-24); las demás se crean en «Cuentas de encargado» y se activan con el código que llega a la bandeja simulada.
+
+Una instalación sin las cuentas de demostración necesita que se cargue su primer encargado con SQL, como lo hace `despliegue/identidad/90_cuentas_demo.sql`.
+
+Una base de Identidad creada antes de esta versión necesita la tabla del registro de cuentas:
+
+```bash
+docker compose exec -T db-identidad psql -U identidad -d identidad_db -v ON_ERROR_STOP=1 < taller_cicd/database/04_cuentas.sql
+```
 
 ### Datos de prueba (opcional)
 
@@ -61,7 +69,7 @@ Con `SEMILLA=1` en `.env`, la base de Parqueo se crea con datos de demostración
 
 ### Límite de inicios de sesión
 
-Identidad acepta 10 inicios de sesión por minuto por dirección (`auth.controller.ts`). Detrás de nginx todos los navegadores llegan con la dirección del contenedor de la web, así que ese límite es para todo el sistema. Para la demostración basta. Para uso real, Identidad debe tomar la dirección de `X-Forwarded-For` (`trust proxy`). Las ejecuciones del CI hacen 6 inicios de sesión.
+Identidad acepta 10 inicios de sesión por minuto por dirección (`auth.controller.ts`). Detrás de nginx todos los navegadores llegan con la dirección del contenedor de la web, así que ese límite es para todo el sistema. Para la demostración basta. Para uso real, Identidad debe tomar la dirección de `X-Forwarded-For` (`trust proxy`). Las ejecuciones del CI hacen 8 inicios de sesión.
 
 ## 5. Publicar una versión
 

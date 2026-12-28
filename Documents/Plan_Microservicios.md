@@ -9,7 +9,7 @@ El sistema final tendrá **tres microservicios** (Identidad, Parqueo y Mapas), u
 | Pieza | Responsabilidad | Base de datos | Estado |
 | :-- | :-- | :-- | :-- |
 | **API Gateway** | Entrada única; solo enruta | No tiene | Por hacer |
-| **Identidad** | Personas, cuentas, roles, login y código por correo: RF-13, RF-19, RF-24, RNF-03 | `identidad_db` | Base hecha en `taller_cicd`; faltan los ajustes de la sección 4 |
+| **Identidad** | Personas, cuentas, roles, login y código por correo: RF-13, RF-19, RF-24, RNF-03 | `identidad_db` | Hecho en `taller_cicd`; falta renombrar los roles (sección 4) |
 | **Parqueo** | Ingreso, QR, estado y reserva de los puestos, ocupación, cobro, salida, mensualidades, novedades y simulación | `parqueo_db` | Servidor hecho en `servicios/parqueo`; faltan las imágenes de entrada y salida y la verificación final |
 | **Mapas** | Plano con zonas y coordenadas, orden de cercanía (RF-05) y rutas (RF-07, RF-14) | `mapas_db` | Hecho en `servicios/mapas`: entrega el plano (`GET /plano`) y las rutas (`GET /rutas/{codigo}`), con su CI. Parqueo ya lo consume; la web todavía calcula las rutas por su cuenta |
 | **Web** | Pantalla de la entrada, aplicación del conductor y panel del encargado | No tiene | En construcción en `web/` |
@@ -59,17 +59,17 @@ Equivalencia con el taller: `ADMINISTRADOR` pasa a `ENCARGADO` y `LECTOR` pasa a
 
 ## 4. Ajustes de Identidad
 
-Se hacen **después de entregar el Laboratorio 4**, porque sus pruebas usan los roles actuales.
+El Laboratorio 4 se entregó con la etiqueta `v0.3.0`; estos cambios son posteriores.
 
-| Hoy en `taller_cicd` | Cambio | Requisito |
-| :-- | :-- | :-- |
-| Roles `ADMINISTRADOR` y `LECTOR` | Renombrarlos según la sección 3 | RNF-03 |
-| Registro público | Solo el encargado registra conductores mensuales | RF-13 |
-| Solo se listan cuentas | Crear, activar, habilitar y deshabilitar encargados; nadie deshabilita su propia cuenta | RF-24 |
-| `usuario.estado` es booleano | Estados «pendiente de activación», «habilitada» y «deshabilitada» | RF-24 |
-| Sin encargado inicial | Crear el primero con datos semilla | RF-24 |
-| Sin auditoría | Registrar usuario, fecha, hora y acción | RNF-09 |
-| Nombres `biblioteca` y README «Sistema Bibliotecario» | Renombrar a SmartPark | — |
+| Antes en `taller_cicd` | Cambio | Requisito | Estado |
+| :-- | :-- | :-- | :-- |
+| Roles `ADMINISTRADOR` y `LECTOR` | Renombrarlos según la sección 3 | RNF-03 | Por hacer |
+| Registro público | Solo el encargado registra conductores mensuales | RF-13 | Hecho |
+| Solo se listan cuentas | Crear, activar, habilitar y deshabilitar encargados; nadie deshabilita su propia cuenta | RF-24 | Hecho |
+| `usuario.estado` es booleano | Estados «pendiente de activación», «habilitada» y «deshabilitada», calculados con `estado` y `correo_verificado` | RF-24 | Hecho |
+| Sin encargado inicial | Crear el primero con datos semilla | RF-24 | Hecho: `encargado01` |
+| Sin auditoría | Registrar usuario, fecha, hora y acción | RNF-09 | Hecho para las cuentas |
+| Nombres `biblioteca` y README «Sistema Bibliotecario» | Renombrar a SmartPark | — | Hecho en los correos; faltan la base y el README |
 
 Ya cumple: código de un solo uso con vencimiento de 10 minutos (RF-19, RNF-10), login con JWT y rutas protegidas por rol.
 
@@ -116,4 +116,3 @@ Al mover `taller_cicd` hay que actualizar las rutas de `.github/workflows/ci.yml
 ## 8. Pendientes
 
 - Corregir en `Grupo4_Taller2.1.md` el total de requisitos: el alcance llega a RF-23 y el KPI-02 cuenta 23, pero existen 24 (RF-24).
-- Definir cómo obtiene su contraseña el conductor mensual. Propuesta: la define al ingresar el código de verificación.
