@@ -4,6 +4,7 @@ import { ErrorApi } from '../api/cliente';
 import { identidad } from '../api/identidad';
 import { misMensualidades } from '../api/parqueo';
 import { Campo, Etiqueta, Nota } from '../comun/Piezas';
+import { PrimerIngreso } from '../comun/PrimerIngreso';
 import { aDinero, aFecha } from '../comun/formato';
 import { useAccion, useConsulta } from '../comun/hooks';
 import { Movil } from '../conductor/Movil';
@@ -50,13 +51,13 @@ function Ingreso({ alEntrar }: { alEntrar: (s: Sesion) => void }) {
   const [error, setError] = useState('');
   const { ejecutar, ocupado } = useAccion();
 
-  const ingresar = () =>
+  const ingresar = (usuario: string, contrasena: string) =>
     ejecutar(async () => {
       setError('');
       try {
         const { access_token: token } = await identidad.login(
-          username.trim(),
-          clave,
+          usuario,
+          contrasena,
         );
         const perfil = await identidad.perfil(token);
         alEntrar({ token, username: perfil.username });
@@ -75,14 +76,17 @@ function Ingreso({ alEntrar }: { alEntrar: (s: Sesion) => void }) {
 
   if (verificando) {
     return (
-      <Verificacion
-        username={username.trim()}
-        alVolver={() => setVerificando(false)}
-        alVerificar={() => {
-          setVerificando(false);
-          void ingresar();
-        }}
-      />
+      <Movil>
+        <PrimerIngreso
+          usuario={username.trim()}
+          alActivar={(usuario, contrasena) => {
+            setVerificando(false);
+            setUsername(usuario);
+            void ingresar(usuario, contrasena);
+          }}
+          alVolver={() => setVerificando(false)}
+        />
+      </Movil>
     );
   }
 
@@ -97,7 +101,7 @@ function Ingreso({ alEntrar }: { alEntrar: (s: Sesion) => void }) {
         className="tarjeta pila"
         onSubmit={(e) => {
           e.preventDefault();
-          void ingresar();
+          void ingresar(username.trim(), clave);
         }}
       >
         <Campo etiqueta="Usuario">
@@ -128,6 +132,13 @@ function Ingreso({ alEntrar }: { alEntrar: (s: Sesion) => void }) {
         <button className="boton primario" disabled={ocupado}>
           Iniciar sesión
         </button>
+        <button
+          type="button"
+          className="enlace"
+          onClick={() => setVerificando(true)}
+        >
+          Primer ingreso: definir mi contraseña
+        </button>
       </form>
       <p className="menor centrado">
         El encargado registra a los conductores mensuales. Si aún no tiene
@@ -136,91 +147,6 @@ function Ingreso({ alEntrar }: { alEntrar: (s: Sesion) => void }) {
       <Link className="enlace" to="/estancia">
         Volver a mi estancia
       </Link>
-    </Movil>
-  );
-}
-
-/** P-08: the six digit code sent by e-mail, valid for 10 minutes. */
-function Verificacion({
-  username,
-  alVolver,
-  alVerificar,
-}: {
-  username: string;
-  alVolver: () => void;
-  alVerificar: () => void;
-}) {
-  const [codigo, setCodigo] = useState('');
-  const [error, setError] = useState('');
-  const { ejecutar, ocupado } = useAccion();
-  const valido = /^\d{6}$/.test(codigo);
-
-  return (
-    <Movil>
-      <h1>Verifique su cuenta</h1>
-      <Nota tono="azul" titulo="Revise su correo">
-        Enviamos un código de 6 dígitos a la dirección registrada para{' '}
-        <b>{username}</b>. Vence a los 10 minutos y sirve una sola vez.
-      </Nota>
-      <form
-        className="tarjeta pila"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ejecutar(async () => {
-            setError('');
-            try {
-              await identidad.verificar(username, codigo);
-            } catch (e) {
-              if (e instanceof ErrorApi && e.estado === 400) {
-                setError(
-                  'Código incorrecto, vencido o ya usado. Revise el correo o solicite uno nuevo.',
-                );
-                return;
-              }
-              throw e;
-            }
-            alVerificar();
-          }, 'Cuenta verificada.');
-        }}
-      >
-        <div className="codigo-campo">
-          <Campo etiqueta="Código de verificación">
-            {(i) => (
-              <input
-                id={i}
-                value={codigo}
-                onChange={(e) =>
-                  setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))
-                }
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="••••••"
-                required
-              />
-            )}
-          </Campo>
-        </div>
-        {error && <Nota tono="rojo">{error}</Nota>}
-        <button className="boton primario" disabled={ocupado || !valido}>
-          Verificar e ingresar
-        </button>
-        <button
-          type="button"
-          className="boton secundario"
-          disabled={ocupado}
-          onClick={() =>
-            ejecutar(
-              () => identidad.reenviar(username),
-              'Si la cuenta está pendiente, le enviamos un código nuevo.',
-            )
-          }
-        >
-          Enviar un código nuevo
-        </button>
-      </form>
-      <button type="button" className="enlace" onClick={alVolver}>
-        Volver
-      </button>
     </Movil>
   );
 }

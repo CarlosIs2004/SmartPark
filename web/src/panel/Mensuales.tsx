@@ -3,15 +3,18 @@ import { identidad } from '../api/identidad';
 import type { MetodoPago } from '../api/tipos';
 import { Campo, Etiqueta, Nota } from '../comun/Piezas';
 import {
+  esDeEncargado,
   useAccionEncargado,
   useDelEncargado,
   useEncargado,
 } from '../comun/SesionEncargado';
 import { aDinero, aFecha } from '../comun/formato';
+import { NuevaCuenta } from './NuevaCuenta';
 import { PLACA } from './Placas';
+import { ReenviarCodigo } from './ReenviarCodigo';
 import { Tarjeta } from './piezas';
 
-/** RF-21: monthly passes, only for verified accounts of Identidad. */
+/** RF-13 and RF-21: drivers with an account of Identidad and their monthly passes. */
 export function Mensuales() {
   const { api, token } = useEncargado();
   const mensualidades = useDelEncargado(api.mensualidades, 5000);
@@ -21,6 +24,7 @@ export function Mensuales() {
   );
   const { datos: configuracion } = useDelEncargado(api.configuracion, 30000);
   const [username, setUsername] = useState('');
+  const conductores = cuentas.datos?.filter((c) => !esDeEncargado(c));
 
   return (
     <>
@@ -76,7 +80,7 @@ export function Mensuales() {
                 No se pudo consultar las cuentas en Identidad.{' '}
                 {cuentas.error.message}
               </Nota>
-            ) : !cuentas.datos ? (
+            ) : !conductores ? (
               <p className="vacio-texto">Cargando…</p>
             ) : (
               <div className="desborde">
@@ -85,16 +89,20 @@ export function Mensuales() {
                     <tr>
                       <th>Usuario</th>
                       <th>Nombre</th>
-                      <th>Correo</th>
+                      <th>Cuenta</th>
                       <th />
                     </tr>
                   </thead>
                   <tbody>
-                    {cuentas.datos.map((c) => (
+                    {conductores.map((c) => (
                       <tr key={c.id_usuario}>
                         <td>{c.username}</td>
                         <td>
                           {c.nombres} {c.apellidos}
+                          <small>
+                            {c.identificacion} · {c.correo}
+                            {c.telefono && ` · ${c.telefono}`}
+                          </small>
                         </td>
                         <td>
                           <Etiqueta
@@ -115,7 +123,7 @@ export function Mensuales() {
                               Registrar mensualidad
                             </button>
                           ) : (
-                            <Reenviar username={c.username} />
+                            <ReenviarCodigo username={c.username} />
                           )}
                         </td>
                       </tr>
@@ -133,28 +141,10 @@ export function Mensuales() {
             valor={configuracion?.valor_mensualidad}
             alRegistrar={mensualidades.recargar}
           />
+          <NuevaCuenta tipo="conductores" alCrear={cuentas.recargar} />
         </div>
       </div>
     </>
-  );
-}
-
-function Reenviar({ username }: { username: string }) {
-  const { ejecutar, ocupado } = useAccionEncargado();
-  return (
-    <button
-      type="button"
-      className="enlace"
-      disabled={ocupado}
-      onClick={() =>
-        ejecutar(
-          () => identidad.reenviar(username),
-          'Si la cuenta está pendiente, se envió un código nuevo a su correo.',
-        )
-      }
-    >
-      Reenviar código
-    </button>
   );
 }
 

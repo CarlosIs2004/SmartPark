@@ -23,7 +23,7 @@ node e2e/identidad-simulada.mjs
 | :-- | :-- | :-- |
 | `encargado01` | `smartpark1` | ENCARGADO |
 | `mensual01` | `smartpark1` | CONDUCTOR_MENSUAL, verificado |
-| `sinverificar` | `smartpark1` | CONDUCTOR_MENSUAL, sin verificar; código `123456` |
+| `sinverificar` | La define al activarla | CONDUCTOR_MENSUAL, sin verificar; código `123456` |
 
 Con el sustituto, Parqueo debe correr con `ROL_ENCARGADO=ENCARGADO`. Con la Identidad de `taller_cicd`, que aún llama `ADMINISTRADOR` al encargado, use `ROL_ENCARGADO=ADMINISTRADOR`.
 
@@ -34,13 +34,14 @@ Con el sustituto, Parqueo debe correr con `ROL_ENCARGADO=ENCARGADO`. Con la Iden
 | `/` | P-00 Inicio | Público |
 | `/c#<token>` | Abre la estancia del QR; el token sale de la barra de direcciones | QR |
 | `/estancia` | P-01, P-02, P-03, P-07, P-13: destino, puesto, ruta, confirmación, novedades, pago | QR |
-| `/cuenta` | P-00 y P-08 del conductor mensual: inicio de sesión, código y mensualidad | Cuenta de Identidad |
+| `/cuenta` | P-00 y P-08 del conductor mensual: inicio de sesión, primer ingreso con el código y mensualidad | Cuenta de Identidad |
 | `/entrada` | P-12 Pantalla junto a la talanquera | Encargado |
 | `/panel` | P-09 Panel general: mapa con placas, vehículos dentro, alertas y novedades, registro de acciones | Encargado |
 | `/panel/placas` | P-04 Corrección de placa, identificador provisional y planilla de contingencia | Encargado |
 | `/panel/pagos` | P-05 Detener el tiempo y cobrar | Encargado |
 | `/panel/salidas` | P-06 Lectura de salida y salida manual | Encargado |
-| `/panel/mensuales` | Mensualidades y cuentas de conductores | Encargado |
+| `/panel/mensuales` | Mensualidades, cuentas y registro de conductores (RF-13) | Encargado |
+| `/panel/encargados` | P-11 Cuentas de encargado: crear, habilitar, deshabilitar y registro de cambios (RF-24) | Encargado |
 | `/panel/simulacion` | RF-20 Cámaras y talanquera simuladas | Encargado |
 | `/panel/configuracion` | Tarifa, tiempos y radio | Encargado |
 
